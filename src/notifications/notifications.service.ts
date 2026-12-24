@@ -41,7 +41,7 @@ export class NotificationsService {
       return;
     }
 
-    const fromName = this.config.get<string>('EMAIL_FROM_NAME') ?? 'RentMyVroom';
+    const fromName = this.config.get<string>('EMAIL_FROM_NAME') ?? 'Routrip';
 
     try {
       await this.brevo.transactionalEmails.sendTransacEmail({

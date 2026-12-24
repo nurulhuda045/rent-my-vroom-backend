@@ -44,10 +44,13 @@ export interface MerchantSettlement {
 
 /** Round half away from zero to 2 decimals, avoiding float drift. */
 export function round2(value: number): number {
-  return Math.sign(value) * Math.round(Math.abs(value) * 100 + Number.EPSILON) / 100;
+  return (Math.sign(value) * Math.round(Math.abs(value) * 100 + Number.EPSILON)) / 100;
 }
 
-export function computePriceBreakup(total: number, rates: Pick<PricingRates, 'taxRatePercent' | 'taxSplit'>): PriceBreakup {
+export function computePriceBreakup(
+  total: number,
+  rates: Pick<PricingRates, 'taxRatePercent' | 'taxSplit'>,
+): PriceBreakup {
   const gross = round2(total);
   const rate = rates.taxRatePercent > 0 ? rates.taxRatePercent : 0;
   const baseAmount = rate > 0 ? round2(gross / (1 + rate / 100)) : gross;
@@ -62,7 +65,9 @@ export function computePriceBreakup(total: number, rates: Pick<PricingRates, 'ta
         { name: 'SGST', ratePercent: rate / 2, amount: round2(taxAmount - cgst) },
       ];
     } else {
-      taxes = [{ name: rates.taxSplit === 'IGST' ? 'IGST' : 'Tax', ratePercent: rate, amount: taxAmount }];
+      taxes = [
+        { name: rates.taxSplit === 'IGST' ? 'IGST' : 'Tax', ratePercent: rate, amount: taxAmount },
+      ];
     }
   }
 

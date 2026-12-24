@@ -61,7 +61,7 @@ export class InvoicesService {
     const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`
       SELECT nextval('invoice_number_seq') AS nextval
     `;
-    const prefix = (process.env.INVOICE_PREFIX || 'RMV').trim();
+    const prefix = (process.env.INVOICE_PREFIX || 'RTP').trim();
     const number = `${prefix}/${financialYear(issuedAt)}/${String(nextval).padStart(6, '0')}`;
 
     try {

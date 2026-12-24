@@ -74,13 +74,11 @@ describe('UsersService.updateProfile', () => {
 
     const prisma = {
       user: {
-        update: jest
-          .fn()
-          .mockResolvedValue({
-            id: userId,
-            licenseStatus: LicenseStatus.APPROVED,
-            registrationStep: 'KYC_APPROVED',
-          }),
+        update: jest.fn().mockResolvedValue({
+          id: userId,
+          licenseStatus: LicenseStatus.APPROVED,
+          registrationStep: 'KYC_APPROVED',
+        }),
       },
     } as any;
 

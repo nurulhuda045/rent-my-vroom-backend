@@ -35,7 +35,7 @@ async function bootstrap() {
   // only when SWAGGER_ENABLED=true.
   const swaggerEnabled = !isProd || process.env.SWAGGER_ENABLED === 'true';
   const config = new DocumentBuilder()
-    .setTitle('RentMyVroom API')
+    .setTitle('Routrip API')
     .setDescription('Vehicle Rental Platform API Documentation')
     .setVersion('1.0')
     .addBearerAuth()

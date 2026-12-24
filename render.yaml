@@ -1,0 +1,70 @@
+# Render Blueprint — free hosting for the Routrip API.
+# Database: Neon free Postgres (Render's free Postgres is deleted after 30 days).
+# See docs/DEPLOY.md for the steps. Secrets marked `sync: false` are entered
+# in the Render dashboard, never committed.
+services:
+  - type: web
+    name: routrip-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '4000'
+      # Render's load balancer sits in front of the app; trust one hop so
+      # rate limiting sees each client's own IP.
+      - key: TRUST_PROXY
+        value: '1'
+      # Neon DIRECT connection string (not the "-pooler" host), with sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: 15m
+      - key: JWT_REFRESH_EXPIRATION
+        value: 7d
+      # Cloudflare R2 (uploads)
+      - key: R2_ACCESS_KEY
+        sync: false
+      - key: R2_SECRET_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
+      # Email (Brevo) — optional; without it emails are skipped
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: Routrip
+      # WhatsApp OTP — required for real sign-in codes
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      # Payments: placeholder gateway until a real one is integrated.
+      # PAYMENT_ALLOW_MOCK=true acknowledges that no real money is collected.
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: PAYMENT_ALLOW_MOCK
+        value: 'true'
+      - key: INVOICE_PREFIX
+        value: RTP
+      # Comma-separated web origins allowed by CORS (merchant/admin web apps).
+      # The mobile app doesn't need an entry.
+      - key: FRONTEND_URLS
+        sync: false

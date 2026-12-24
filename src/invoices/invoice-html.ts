@@ -3,7 +3,11 @@ import { escapeHtml } from '../notifications/templates/html-escape';
 const money = (n: number) => `₹${Number(n).toFixed(2)}`;
 const text = (v: unknown) => escapeHtml(v === null || v === undefined ? '' : String(v));
 const date = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+  new Date(iso).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 
 /** Printable, self-contained HTML for an invoice (no external assets). */
 export function renderInvoiceHtml(inv: {

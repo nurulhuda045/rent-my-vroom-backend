@@ -330,14 +330,24 @@ describeE2E('Renter flow (e2e)', () => {
       .set(auth(renterToken))
       .expect(200);
     expect(res.body).toMatchObject({ days: 1, available: true });
-    expect(res.body.priceBreakup).toMatchObject({ total: 500, baseAmount: 423.73, taxAmount: 76.27 });
+    expect(res.body.priceBreakup).toMatchObject({
+      total: 500,
+      baseAmount: 423.73,
+      taxAmount: 76.27,
+    });
   });
 
   it('issues a numbered tax invoice once paid, in the merchant name', async () => {
-    const res = await http.get(`/invoices/bookings/${bookingId}`).set(auth(renterToken)).expect(200);
-    expect(res.body.number).toMatch(/^RMV\/\d{4}-\d{2}\/\d{6}$/);
+    const res = await http
+      .get(`/invoices/bookings/${bookingId}`)
+      .set(auth(renterToken))
+      .expect(200);
+    expect(res.body.number).toMatch(/^RTP\/\d{4}-\d{2}\/\d{6}$/);
     expect(res.body.status).toBe('ISSUED');
-    expect(res.body.seller).toMatchObject({ businessName: 'Pune Wheels', gstNumber: '27AAPFU0939F1ZV' });
+    expect(res.body.seller).toMatchObject({
+      businessName: 'Pune Wheels',
+      gstNumber: '27AAPFU0939F1ZV',
+    });
     expect(res.body.buyer).toMatchObject({ name: 'Ria Renter' });
     expect(res.body).toMatchObject({ baseAmount: 847.46, taxAmount: 152.54, totalAmount: 1000 });
     expect(res.body.details.paymentRef).toBe('mock_pay_2');

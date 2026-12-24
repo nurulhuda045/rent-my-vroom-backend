@@ -1,4 +1,4 @@
-# RentMyVroom Backend — Project Knowledge
+# Routrip Backend — Project Knowledge
 
 Production NestJS 11 REST API for a vehicle rental marketplace (Merchants, Renters, Admin). PostgreSQL via Prisma 7, JWT auth (+ refresh tokens), Cloudflare R2 uploads, WhatsApp/OTP onboarding, KYC, bookings with auto-expiry cron, messaging, reviews, and Swagger docs.
 

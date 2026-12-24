@@ -397,7 +397,7 @@ model KYC {
 // time so the invoice never changes afterwards.
 model Invoice {
   id        String        @id @default(uuid()) @db.Uuid
-  // Human-readable sequential number, e.g. RMV/2026-27/000001
+  // Human-readable sequential number, e.g. RTP/2026-27/000001
   number    String        @unique
   bookingId String        @unique @db.Uuid
   booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)

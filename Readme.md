@@ -1,4 +1,4 @@
-# 🚗 RentMyVroom - Vehicle Rental Platform Backend
+# 🚗 Routrip - Vehicle Rental Platform Backend
 
 A production-ready **NestJS REST API** for a vehicle rental marketplace supporting **Merchants** and **Renters**.
 
@@ -77,7 +77,7 @@ A production-ready **NestJS REST API** for a vehicle rental marketplace supporti
 1. **Clone and Install**
 ```bash
 git clone <repository-url>
-cd rentmyvroom
+cd routrip-backend
 npm install
 ```
 
@@ -87,7 +87,7 @@ Copy `.env.example` to `.env` and configure:
 
 ```env
 # Database
-DATABASE_URL=postgresql://user:password@localhost:5432/rentmyvroom
+DATABASE_URL=postgresql://user:password@localhost:5432/routrip
 
 # JWT
 JWT_SECRET=your-super-secret-jwt-key
@@ -103,7 +103,7 @@ R2_ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
 R2_PUBLIC_URL=https://your-public-url.com
 
 # Email
-EMAIL_FROM=noreply@rentmyvroom.com
+EMAIL_FROM=noreply@example.com
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
@@ -138,6 +138,8 @@ The API will be available at:
 - **Swagger Docs:** http://localhost:3000/api
 
 ## 📱 Renter app
+
+Hosting: see [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon free plans).
 
 See [docs/RENTER_API.md](docs/RENTER_API.md) for the renter sign-in, booking and payment flow.
 
@@ -354,7 +356,7 @@ This project is licensed under the MIT License.
 
 ## 🆘 Support
 
-For support, email support@rentmyvroom.com or open an issue in the repository.
+For support, open an issue in the repository.
 
 ## 🎯 Roadmap
 

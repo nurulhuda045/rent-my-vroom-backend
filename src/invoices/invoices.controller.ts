@@ -28,7 +28,7 @@ export class InvoicesController {
   }
 
   @Get('bookings/:bookingId')
-  @ApiOperation({ summary: "Invoice for one of my paid bookings (renter or merchant)" })
+  @ApiOperation({ summary: 'Invoice for one of my paid bookings (renter or merchant)' })
   async getForBooking(
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
     @GetUser('id') userId: string,
