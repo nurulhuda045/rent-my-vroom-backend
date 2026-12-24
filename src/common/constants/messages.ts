@@ -34,6 +34,8 @@ export const ERROR_MESSAGES = {
   VEHICLE_NOT_FOUND: 'Vehicle not found',
   VEHICLE_LICENSE_EXISTS: 'Vehicle with this license plate already exists',
   VEHICLE_UNAUTHORIZED: 'You can only manage your own vehicles',
+  VEHICLE_HAS_BOOKINGS:
+    'This vehicle has bookings and cannot be deleted. Mark it as unavailable instead to hide it from renters.',
 
   // License errors
   LICENSE_ONLY_RENTERS: 'Only renters can upload licenses',
@@ -46,13 +48,31 @@ export const ERROR_MESSAGES = {
   BOOKING_NOT_FOUND: 'Booking not found',
   BOOKING_DATE_RANGE_INVALID: 'End date must be after start date',
   BOOKING_CANCEL_NOT_ALLOWED: 'Only pending or accepted bookings can be cancelled',
-  BOOKING_CANCEL_WINDOW_EXPIRED: 'Cancellation is not allowed within {hours} hours of the start date',
+  BOOKING_CANCEL_WINDOW_EXPIRED:
+    'Cancellation is not allowed within {hours} hours of the start date',
   BOOKING_CANCEL_UNAUTHORIZED: 'You can only cancel your own bookings',
   BOOKING_MANAGE_UNAUTHORIZED: 'You can only manage your own bookings',
   BOOKING_VEHICLE_UNAUTHORIZED: 'You can only create bookings for your own vehicles',
   BOOKING_VEHICLE_UNAVAILABLE: 'Vehicle is not available',
   BOOKING_OFFLINE_ONLY: 'This action is only available for offline bookings',
   BOOKING_OFFLINE_CANCEL_NOT_ALLOWED: 'Only accepted offline bookings can be cancelled',
+  BOOKING_STATUS_CHANGED: 'This booking was updated by someone else. Please refresh and try again.',
+  BOOKING_VIEW_UNAUTHORIZED: 'You can only view your own bookings',
+  BOOKING_LICENSE_EXPIRES:
+    'Your driving licence expires before the end of this booking. Please update your KYC with a valid licence.',
+  ACCOUNT_DELETE_RENTER_ONLY:
+    'Only renter accounts can be deleted from the app. Please contact support to close this account.',
+  ACCOUNT_DELETE_ACTIVE_BOOKINGS:
+    'You have a pending or upcoming booking. Cancel it or wait until it is completed before deleting your account.',
+  BOOKING_PAYMENT_PENDING: 'This booking has not been paid yet and cannot be accepted',
+  PAYMENT_NOT_FOUND: 'Payment not found',
+  PAYMENT_NOT_OPEN: 'This payment is no longer open. Start a new payment for the booking.',
+  PAYMENT_FAILED: 'Payment could not be verified. Please try again.',
+  PAYMENT_ALREADY_PAID: 'This booking is already paid',
+  PAYMENT_ONLINE_ONLY: 'Only online bookings are paid through the app',
+  PAYMENT_BOOKING_CLOSED:
+    'This booking is no longer waiting for payment (it expired or was cancelled). Any amount paid will be refunded.',
+  MESSAGE_NO_RECIPIENT: 'This booking has no app user to message',
 
   // Role errors
   MERCHANT_ONLY: 'Only merchants can perform this action',

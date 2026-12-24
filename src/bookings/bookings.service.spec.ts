@@ -1,39 +1,81 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BookingsService } from './bookings.service';
-import { BookingStatus, LicenseStatus, Role } from '../generated/prisma/client';
+import {
+  BookingPaymentStatus,
+  BookingStatus,
+  KYCStatus,
+  LicenseStatus,
+  Role,
+} from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
 
 const makeService = () => {
-  const prisma = {
+  const prisma: any = {
     user: { findUnique: jest.fn() },
     vehicle: { findUnique: jest.fn() },
+    message: { count: jest.fn().mockResolvedValue(0) },
     booking: {
       create: jest.fn(),
       findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-  } as any;
+    $executeRaw: jest.fn().mockResolvedValue(0),
+  };
+  // Interactive transactions run the callback against the same mock client.
+  prisma.$transaction = jest.fn((fn: any) => fn(prisma));
 
   const messagingService = {
     notifyNewBookingMerchant: jest.fn(),
     notifyBookingCancelledMerchant: jest.fn(),
+    notifyBookingAccepted: jest.fn(),
+    notifyBookingRejected: jest.fn(),
   } as any;
 
   const systemConfigService = {
     getCancellationWindowHours: jest.fn().mockResolvedValue(4),
   } as any;
 
+  const paymentsService = {
+    refundBooking: jest.fn(),
+    cancelOpenOrders: jest.fn(),
+  } as any;
+
   return {
-    service: new BookingsService(prisma, messagingService, systemConfigService),
+    service: new BookingsService(prisma, messagingService, systemConfigService, paymentsService),
     prisma,
     messagingService,
     systemConfigService,
+    paymentsService,
   };
 };
 
-describe('BookingsService.create', () => {
+const approvedRenter = (id: string, kyc: any = null) => ({
+  id,
+  role: Role.RENTER,
+  licenseStatus: LicenseStatus.APPROVED,
+  kyc,
+});
 
+const availableVehicle = (id: string, merchantId: string) => ({
+  id,
+  isAvailable: true,
+  pricePerDay: 100,
+  merchantId,
+  merchant: { email: 'merchant@example.com', firstName: 'Mina' },
+});
+
+// Fixed base (rounded to the minute, 1h ahead) so day counts are exact.
+const BASE = Math.ceil(Date.now() / 60000) * 60000 + 60 * 60 * 1000;
+const inDays = (days: number) => new Date(BASE + days * 24 * 60 * 60 * 1000).toISOString();
+
+describe('BookingsService.create', () => {
   it('throws NotFoundException when renter does not exist', async () => {
     const { service, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue(null);
@@ -135,7 +177,9 @@ describe('BookingsService.cancelBooking', () => {
     const { service, prisma } = makeService();
     prisma.booking.findUnique.mockResolvedValue(null);
 
-    await expect(service.cancelBooking(randomUUID(), randomUUID())).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.cancelBooking(randomUUID(), randomUUID())).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('throws ForbiddenException when renter does not own the booking', async () => {
@@ -150,7 +194,9 @@ describe('BookingsService.cancelBooking', () => {
       startDate: new Date('2030-06-01T10:00:00Z'),
     });
 
-    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('throws BadRequestException when booking is already completed', async () => {
@@ -165,7 +211,9 @@ describe('BookingsService.cancelBooking', () => {
       startDate: new Date('2030-06-01T10:00:00Z'),
     });
 
-    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('throws BadRequestException when within cancellation window', async () => {
@@ -182,7 +230,9 @@ describe('BookingsService.cancelBooking', () => {
       startDate: twoHoursFromNow,
     });
 
-    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('successfully cancels a booking outside the cancellation window', async () => {
@@ -202,20 +252,188 @@ describe('BookingsService.cancelBooking', () => {
       vehicle: { make: 'Toyota', model: 'Camry' },
     };
 
-    prisma.booking.findUnique.mockResolvedValue(bookingData);
-    prisma.booking.update.mockResolvedValue({
-      ...bookingData,
-      status: BookingStatus.CANCELLED,
-      cancelledAt: new Date(),
-    });
+    prisma.booking.findUnique
+      .mockResolvedValueOnce(bookingData)
+      .mockResolvedValue({ ...bookingData, status: BookingStatus.CANCELLED });
 
     const result = await service.cancelBooking(bookingId, renterId);
     expect(result.status).toBe(BookingStatus.CANCELLED);
-    expect(prisma.booking.update).toHaveBeenCalledWith(
+    expect(prisma.booking.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: bookingId },
+        where: {
+          id: bookingId,
+          status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
+        },
         data: expect.objectContaining({ status: BookingStatus.CANCELLED }),
       }),
     );
+  });
+
+  it('lets a renter withdraw an unpaid request inside the window, without notifying the merchant', async () => {
+    const { service, prisma, messagingService, paymentsService } = makeService();
+    const bookingId = randomUUID();
+    const renterId = randomUUID();
+    const booking = {
+      id: bookingId,
+      renterId,
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.UNPAID,
+      startDate: new Date(Date.now() + 60 * 60 * 1000), // 1h away, inside a 4h window
+      merchant: { email: 'm@test.com' },
+    };
+    prisma.booking.findUnique.mockResolvedValue(booking);
+
+    await service.cancelBooking(bookingId, renterId);
+
+    expect(paymentsService.cancelOpenOrders).toHaveBeenCalledWith(bookingId);
+    expect(messagingService.notifyBookingCancelledMerchant).not.toHaveBeenCalled();
+  });
+
+  it('refunds a paid booking that the renter cancels', async () => {
+    const { service, prisma, paymentsService } = makeService();
+    const bookingId = randomUUID();
+    const renterId = randomUUID();
+    const booking = {
+      id: bookingId,
+      renterId,
+      status: BookingStatus.ACCEPTED,
+      paymentStatus: BookingPaymentStatus.PAID,
+      startDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      merchant: { email: 'm@test.com' },
+    };
+    prisma.booking.findUnique.mockResolvedValue(booking);
+
+    await service.cancelBooking(bookingId, renterId);
+
+    expect(paymentsService.refundBooking).toHaveBeenCalledWith(bookingId, 'Cancelled by renter');
+  });
+});
+
+describe('BookingsService online payment + concurrency', () => {
+  it('creates an UNPAID booking with a payment deadline under a vehicle lock, and does not notify the merchant yet', async () => {
+    const { service, prisma, messagingService } = makeService();
+    const renterId = randomUUID();
+    const merchantId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(approvedRenter(renterId));
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, merchantId));
+    prisma.booking.create.mockResolvedValue({ id: 'b1', merchant: {} });
+
+    await service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(4) });
+
+    expect(prisma.$transaction).toHaveBeenCalled();
+    expect(prisma.$executeRaw).toHaveBeenCalled(); // advisory lock
+    const data = prisma.booking.create.mock.calls[0][0].data;
+    expect(data.paymentStatus).toBe(BookingPaymentStatus.UNPAID);
+    expect(data.paymentDueAt).toBeInstanceOf(Date);
+    expect(data.responseDeadline).toBeUndefined();
+    expect(data.totalPrice).toBe(200);
+    expect(messagingService.notifyNewBookingMerchant).not.toHaveBeenCalled();
+  });
+
+  it('rejects an overlapping booking found inside the lock', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(approvedRenter(renterId));
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, randomUUID()));
+    prisma.booking.findFirst.mockResolvedValue({ id: 'existing' });
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a booking that ends after the renter licence expires', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(
+      approvedRenter(renterId, {
+        status: KYCStatus.APPROVED,
+        licenseExpiryDate: new Date(inDays(3)),
+      }),
+    );
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, randomUUID()));
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(5) }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('does not let a merchant accept an unpaid booking', async () => {
+    const { service, prisma } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue({
+      id: 'b1',
+      merchantId,
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.UNPAID,
+    });
+
+    await expect(service.acceptBooking('b1', merchantId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when the booking changed status between read and write', async () => {
+    const { service, prisma } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue({
+      id: 'b1',
+      merchantId,
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.PAID,
+    });
+    prisma.booking.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.acceptBooking('b1', merchantId)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refunds when a merchant rejects a paid booking', async () => {
+    const { service, prisma, paymentsService } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue({
+      id: 'b1',
+      merchantId,
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.PAID,
+      renter: { email: 'r@test.com' },
+    });
+
+    await service.rejectBooking('b1', merchantId);
+
+    expect(paymentsService.refundBooking).toHaveBeenCalledWith('b1', 'Rejected by merchant');
+  });
+});
+
+describe('BookingsService.findOneForUser', () => {
+  it('returns the booking to its renter with an unread count', async () => {
+    const { service, prisma } = makeService();
+    prisma.booking.findUnique.mockResolvedValue({ id: 'b1', renterId: 'r', merchantId: 'm' });
+    prisma.message.count.mockResolvedValue(3);
+
+    await expect(service.findOneForUser('b1', 'r')).resolves.toMatchObject({ unreadMessages: 3 });
+  });
+
+  it('hides it from anyone else', async () => {
+    const { service, prisma } = makeService();
+    prisma.booking.findUnique.mockResolvedValue({ id: 'b1', renterId: 'r', merchantId: 'm' });
+
+    await expect(service.findOneForUser('b1', 'x')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('hides an unpaid request from the merchant', async () => {
+    const { service, prisma } = makeService();
+    prisma.booking.findUnique.mockResolvedValue({
+      id: 'b1',
+      renterId: 'r',
+      merchantId: 'm',
+      paymentStatus: BookingPaymentStatus.UNPAID,
+    });
+
+    await expect(service.findOneForUser('b1', 'm')).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

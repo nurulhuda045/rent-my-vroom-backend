@@ -1,4 +1,14 @@
-import { Controller, Post, Patch, Get, Body, Param, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Patch,
+  Get,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UploadLicenseDto, ApproveLicenseDto, UpdateProfileDto } from './dto/users.dto';
@@ -49,6 +59,16 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Profile updated successfully' })
   async updateProfile(@GetUser('id') userId: string, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(userId, dto);
+  }
+
+  @Delete('me')
+  @UseGuards(RolesGuard)
+  @Roles(Role.RENTER)
+  @ApiOperation({ summary: 'Permanently delete my account (Renter only)' })
+  @ApiResponse({ status: 200, description: 'Account deleted' })
+  @ApiResponse({ status: 409, description: 'Account has a pending or accepted booking' })
+  async deleteAccount(@GetUser('id') userId: string) {
+    return this.usersService.deleteAccount(userId);
   }
 
   @Get('pending-licenses')

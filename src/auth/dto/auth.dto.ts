@@ -1,13 +1,17 @@
 import {
   IsEmail,
   IsString,
-  MinLength,
   IsEnum,
   IsOptional,
   Matches,
   IsNumber,
   Min,
   Max,
+  MaxLength,
+  IsNotEmpty,
+  IsDateString,
+  Length,
+  IsNumberString,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -36,7 +40,8 @@ export class VerifyOTPDto {
 
   @ApiProperty({ example: '123456', description: '6-digit OTP code' })
   @IsString()
-  @MinLength(6)
+  @Length(6, 6)
+  @IsNumberString({ no_symbols: true })
   otp: string;
 
   @ApiProperty({ enum: Role, example: Role.RENTER, description: 'User role: RENTER or MERCHANT' })
@@ -47,10 +52,14 @@ export class VerifyOTPDto {
 export class CompleteRenterProfileDto {
   @ApiProperty({ example: 'John' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
   firstName: string;
 
   @ApiProperty({ example: 'Doe' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
   lastName: string;
 
   @ApiProperty({
@@ -66,10 +75,14 @@ export class CompleteRenterProfileDto {
 export class CompleteMerchantProfileDto {
   @ApiProperty({ example: 'John' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
   firstName: string;
 
   @ApiProperty({ example: 'Doe' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
   lastName: string;
 
   @ApiProperty({
@@ -130,6 +143,8 @@ export class CompleteMerchantProfileDto {
 export class SubmitKYCDto {
   @ApiProperty({ example: 'DL1234567890' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
   licenseNumber: string;
 
   @ApiProperty({ example: 'license/12/1706980301-abcd123.jpg' })
@@ -140,8 +155,8 @@ export class SubmitKYCDto {
   @IsString()
   holderPhotoKey: string;
 
-  @ApiProperty({ example: '2025-12-31', description: 'License expiry date in YYYY-MM-DD format' })
-  @IsString()
+  @ApiProperty({ example: '2030-12-31', description: 'License expiry date in YYYY-MM-DD format' })
+  @IsDateString()
   licenseExpiryDate: string;
 }
 

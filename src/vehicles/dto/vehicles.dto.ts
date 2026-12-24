@@ -257,4 +257,19 @@ export class FindVehiclesQueryDto {
   @Min(VEHICLE_SEARCH_RADIUS_LIMITS.MIN_KM)
   @Max(VEHICLE_SEARCH_RADIUS_LIMITS.MAX_KM)
   radiusKm?: number;
+
+  @ApiProperty({ required: false, example: 1, description: 'Page number (starts at 1)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiProperty({ required: false, example: 20, description: 'Page size (max 100)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

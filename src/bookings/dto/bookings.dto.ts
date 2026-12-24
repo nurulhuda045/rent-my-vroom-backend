@@ -8,6 +8,7 @@ import {
   IsBoolean,
   IsEmail,
   Min,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { BookingSource, PaymentMethod } from '../../generated/prisma/client';
@@ -28,6 +29,7 @@ export class CreateBookingDto {
   @ApiProperty({ example: 'Need the car for a weekend trip', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   renterNotes?: string;
 }
 

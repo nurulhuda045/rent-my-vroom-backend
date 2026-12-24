@@ -39,6 +39,22 @@ export const MERCHANT_FIELDS = {
 } as const;
 
 /**
+ * Merchant fields safe to show publicly (vehicle listings, unauthenticated).
+ * Excludes phone, email and street address; renters get contact details on
+ * their own booking once it exists.
+ */
+export const PUBLIC_MERCHANT_FIELDS = {
+  id: true,
+  firstName: true,
+  businessName: true,
+  city: true,
+  state: true,
+  country: true,
+  latitude: true,
+  longitude: true,
+} as const;
+
+/**
  * Renter-specific fields
  */
 export const RENTER_FIELDS = {

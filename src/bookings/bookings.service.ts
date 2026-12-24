@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -12,14 +13,56 @@ import {
   UpdateOfflinePaymentDto,
 } from './dto/bookings.dto';
 import {
+  BookingPaymentStatus,
   BookingSource,
   BookingStatus,
+  KYCStatus,
   LicenseStatus,
+  Prisma,
   Role,
 } from '../generated/prisma/client';
 import { MessagingService } from '../messaging/messaging.service';
 import { SystemConfigService } from '../system-config/system-config.service';
-import { ERROR_MESSAGES } from '../common';
+import { ERROR_MESSAGES, paymentWindowMinutes } from '../common';
+import { PaymentsService } from '../payments/payments.service';
+
+type TxClient = Prisma.TransactionClient;
+
+/** Contact details a renter sees for the merchant on their own booking. */
+const BOOKING_MERCHANT_FIELDS = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  businessName: true,
+  phone: true,
+  email: true,
+  addressLine1: true,
+  addressLine2: true,
+  city: true,
+  state: true,
+  postalCode: true,
+  country: true,
+  latitude: true,
+  longitude: true,
+} as const;
+
+/**
+ * ONLINE bookings that haven't been paid are the renter's draft: merchants
+ * don't see or act on them. (paymentStatus is null for offline and legacy
+ * bookings, which stay visible.)
+ */
+const VISIBLE_TO_MERCHANT: Prisma.BookingWhereInput = {
+  OR: [{ paymentStatus: null }, { paymentStatus: { not: BookingPaymentStatus.UNPAID } }],
+};
+
+/** Details a merchant sees for the renter on their own booking. */
+const BOOKING_RENTER_FIELDS = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  email: true,
+} as const;
 
 @Injectable()
 export class BookingsService {
@@ -27,6 +70,7 @@ export class BookingsService {
     private prisma: PrismaService,
     private messagingService: MessagingService,
     private systemConfigService: SystemConfigService,
+    private paymentsService: PaymentsService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -37,6 +81,7 @@ export class BookingsService {
     // Verify renter has approved license
     const renter = await this.prisma.user.findUnique({
       where: { id: renterId },
+      include: { kyc: { select: { status: true, licenseExpiryDate: true } } },
     });
 
     if (!renter) {
@@ -77,51 +122,60 @@ export class BookingsService {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
 
-    // Check for overlapping bookings on this vehicle
-    const overlapping = await this.findOverlappingBooking(dto.vehicleId, startDate, endDate);
+    // The renter's licence must stay valid for the whole rental.
+    if (
+      renter.kyc?.status === KYCStatus.APPROVED &&
+      renter.kyc.licenseExpiryDate &&
+      renter.kyc.licenseExpiryDate < endDate
+    ) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_LICENSE_EXPIRES);
+    }
 
-    if (overlapping) {
-      throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
+    if (vehicle.merchantId === renterId) {
+      throw new BadRequestException('You cannot book your own vehicle');
     }
 
     const days = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
     const totalPrice = Number(vehicle.pricePerDay) * days;
 
-    // Determine merchant response window:
-    // same-day bookings (start today) → 1 hour; future bookings → 24 hours
+    // The renter must pay within the payment window to confirm the request.
+    // The merchant's response window (responseDeadline) starts only once the
+    // booking is paid — see PaymentsService.verifyPayment.
     const now = new Date();
-    const isSameDay = startDate.toDateString() === now.toDateString();
-    const responseWindowHours = isSameDay ? 1 : 24;
-    const responseDeadline = new Date(now.getTime() + responseWindowHours * 60 * 60 * 1000);
+    const paymentDueAt = new Date(now.getTime() + paymentWindowMinutes() * 60 * 1000);
 
-    // Create booking
-    const booking = await this.prisma.booking.create({
-      data: {
-        renterId,
-        merchantId: vehicle.merchantId,
-        vehicleId: dto.vehicleId,
-        source: BookingSource.ONLINE,
-        startDate,
-        endDate,
-        totalPrice,
-        renterNotes: dto.renterNotes,
-        status: BookingStatus.PENDING,
-        responseDeadline,
-      },
-      include: {
-        vehicle: true,
-        renter: true,
-        merchant: true,
-      },
+    // Overlap check + insert run under a per-vehicle lock so two renters
+    // booking the same car at the same moment can't both succeed.
+    const booking = await this.withVehicleLock(dto.vehicleId, async (tx) => {
+      const overlapping = await this.findOverlappingBooking(dto.vehicleId, startDate, endDate, tx);
+
+      if (overlapping) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
+      }
+
+      return tx.booking.create({
+        data: {
+          renterId,
+          merchantId: vehicle.merchantId,
+          vehicleId: dto.vehicleId,
+          source: BookingSource.ONLINE,
+          startDate,
+          endDate,
+          totalPrice,
+          renterNotes: dto.renterNotes,
+          status: BookingStatus.PENDING,
+          paymentStatus: BookingPaymentStatus.UNPAID,
+          paymentDueAt,
+        },
+        include: {
+          vehicle: true,
+          renter: { select: BOOKING_RENTER_FIELDS },
+          merchant: { select: BOOKING_MERCHANT_FIELDS },
+        },
+      });
     });
 
-    await this.messagingService.notifyNewBookingMerchant(
-      booking.merchant.email,
-      booking.merchant.firstName,
-      booking.merchant.phone,
-      booking,
-    );
-
+    // The merchant is notified after payment, not here.
     return booking;
   }
 
@@ -131,15 +185,7 @@ export class BookingsService {
       include: {
         review: true,
         vehicle: true,
-        merchant: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            businessName: true,
-            phone: true,
-          },
-        },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -147,11 +193,43 @@ export class BookingsService {
     return bookings;
   }
 
+  /**
+   * Single booking, visible only to its renter or its merchant.
+   */
+  async findOneForUser(bookingId: string, userId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        review: true,
+        vehicle: true,
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
+        renter: { select: BOOKING_RENTER_FIELDS },
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
+    }
+
+    const isRenter = booking.renterId === userId;
+    const isMerchant = booking.merchantId === userId;
+    if (!isRenter && (!isMerchant || booking.paymentStatus === BookingPaymentStatus.UNPAID)) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
+    }
+
+    const unreadMessages = await this.prisma.message.count({
+      where: { bookingId, receiverId: userId, isRead: false },
+    });
+
+    return { ...booking, unreadMessages };
+  }
+
   async findMerchantBookings(merchantId: string, source?: BookingSource) {
     const bookings = await this.prisma.booking.findMany({
       where: {
         merchantId,
         ...(source ? { source } : {}),
+        ...VISIBLE_TO_MERCHANT,
       },
       include: {
         vehicle: true,
@@ -189,18 +267,23 @@ export class BookingsService {
       throw new BadRequestException('Only pending bookings can be accepted');
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
+    if (booking.paymentStatus === BookingPaymentStatus.UNPAID) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_PAYMENT_PENDING);
+    }
+
+    const updated = await this.transitionStatus(
+      bookingId,
+      [BookingStatus.PENDING],
+      {
         status: BookingStatus.ACCEPTED,
         acceptedAt: new Date(),
         merchantNotes: dto?.merchantNotes,
       },
-      include: {
+      {
         vehicle: true,
-        renter: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
       },
-    });
+    );
 
     // Send notification to renter (online bookings only — offline never reaches PENDING)
     if (booking.renter) {
@@ -233,18 +316,23 @@ export class BookingsService {
       throw new BadRequestException('Only pending bookings can be rejected');
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
+    const updated = await this.transitionStatus(
+      bookingId,
+      [BookingStatus.PENDING],
+      {
         status: BookingStatus.REJECTED,
         rejectedAt: new Date(),
         merchantNotes: dto?.merchantNotes,
       },
-      include: {
+      {
         vehicle: true,
-        renter: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
       },
-    });
+    );
+
+    if (booking.paymentStatus === BookingPaymentStatus.PAID) {
+      await this.paymentsService.refundBooking(bookingId, 'Rejected by merchant');
+    }
 
     if (booking.renter) {
       await this.messagingService.notifyBookingRejected(
@@ -276,17 +364,18 @@ export class BookingsService {
       throw new BadRequestException('Only accepted bookings can be completed');
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
+    const updated = await this.transitionStatus(
+      bookingId,
+      [BookingStatus.ACCEPTED],
+      {
         status: BookingStatus.COMPLETED,
         completedAt: new Date(),
       },
-      include: {
+      {
         vehicle: true,
-        renter: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
       },
-    });
+    );
 
     // Skip renter email for offline bookings (merchant handles communication in-person)
     if (booking.source === BookingSource.ONLINE && booking.renter) {
@@ -319,11 +408,16 @@ export class BookingsService {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_CANCEL_NOT_ALLOWED);
     }
 
-    const cancellationWindowHours = await this.systemConfigService.getCancellationWindowHours();
     const now = new Date();
+    const isUnpaid = booking.paymentStatus === BookingPaymentStatus.UNPAID;
+
+    // An unpaid request can always be withdrawn; the merchant never saw it.
+    const cancellationWindowHours = isUnpaid
+      ? 0
+      : await this.systemConfigService.getCancellationWindowHours();
     const hoursUntilStart = (booking.startDate.getTime() - now.getTime()) / (1000 * 60 * 60);
 
-    if (hoursUntilStart < cancellationWindowHours) {
+    if (!isUnpaid && hoursUntilStart < cancellationWindowHours) {
       throw new BadRequestException(
         ERROR_MESSAGES.BOOKING_CANCEL_WINDOW_EXPIRED.replace(
           '{hours}',
@@ -332,18 +426,29 @@ export class BookingsService {
       );
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
+    const updated = await this.transitionStatus(
+      bookingId,
+      [BookingStatus.PENDING, BookingStatus.ACCEPTED],
+      {
         status: BookingStatus.CANCELLED,
         cancelledAt: now,
+        cancellationReason: 'Cancelled by renter',
       },
-      include: {
+      {
         vehicle: true,
-        renter: true,
-        merchant: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
       },
-    });
+    );
+
+    if (isUnpaid) {
+      await this.paymentsService.cancelOpenOrders(bookingId);
+      return updated;
+    }
+
+    if (booking.paymentStatus === BookingPaymentStatus.PAID) {
+      await this.paymentsService.refundBooking(bookingId, 'Cancelled by renter');
+    }
 
     await this.messagingService.notifyBookingCancelledMerchant(
       booking.merchant.email,
@@ -352,7 +457,14 @@ export class BookingsService {
       updated,
     );
 
-    return updated;
+    return this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        vehicle: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
+      },
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -399,15 +511,6 @@ export class BookingsService {
       }
     }
 
-    // Offline bookings share inventory with online bookings. A back-dated
-    // COMPLETED entry does not block future dates (it's already finished).
-    if (!createAsCompleted) {
-      const overlapping = await this.findOverlappingBooking(dto.vehicleId, startDate, endDate);
-      if (overlapping) {
-        throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
-      }
-    }
-
     // Compute default price; allow merchant override for walk-in discounts
     const days = Math.max(
       1,
@@ -426,32 +529,48 @@ export class BookingsService {
     const now = new Date();
     const status = createAsCompleted ? BookingStatus.COMPLETED : BookingStatus.ACCEPTED;
 
-    const booking = await this.prisma.booking.create({
-      data: {
-        merchantId,
-        vehicleId: dto.vehicleId,
-        renterId: linkedRenterId,
-        source: BookingSource.OFFLINE,
-        startDate,
-        endDate,
-        totalPrice,
-        status,
-        acceptedAt: now,
-        completedAt: createAsCompleted ? now : null,
-        merchantNotes: dto.merchantNotes,
-        offlineCustomerName: dto.offlineCustomerName,
-        offlineCustomerPhone: dto.offlineCustomerPhone,
-        offlineCustomerEmail: dto.offlineCustomerEmail,
-        offlineCustomerNotes: dto.offlineCustomerNotes,
-        paymentMethod: dto.paymentMethod,
-        amountCollected: dto.amountCollected,
-        paymentNote: dto.paymentNote,
-      },
-      include: {
-        vehicle: true,
-        renter: true,
-        merchant: true,
-      },
+    const booking = await this.withVehicleLock(dto.vehicleId, async (tx) => {
+      // Offline bookings share inventory with online bookings. A back-dated
+      // COMPLETED entry does not block future dates (it's already finished).
+      if (!createAsCompleted) {
+        const overlapping = await this.findOverlappingBooking(
+          dto.vehicleId,
+          startDate,
+          endDate,
+          tx,
+        );
+        if (overlapping) {
+          throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
+        }
+      }
+
+      return tx.booking.create({
+        data: {
+          merchantId,
+          vehicleId: dto.vehicleId,
+          renterId: linkedRenterId,
+          source: BookingSource.OFFLINE,
+          startDate,
+          endDate,
+          totalPrice,
+          status,
+          acceptedAt: now,
+          completedAt: createAsCompleted ? now : null,
+          merchantNotes: dto.merchantNotes,
+          offlineCustomerName: dto.offlineCustomerName,
+          offlineCustomerPhone: dto.offlineCustomerPhone,
+          offlineCustomerEmail: dto.offlineCustomerEmail,
+          offlineCustomerNotes: dto.offlineCustomerNotes,
+          paymentMethod: dto.paymentMethod,
+          amountCollected: dto.amountCollected,
+          paymentNote: dto.paymentNote,
+        },
+        include: {
+          vehicle: true,
+          renter: { select: BOOKING_RENTER_FIELDS },
+          merchant: { select: BOOKING_MERCHANT_FIELDS },
+        },
+      });
     });
 
     // Intentionally no notifications: merchant created the booking in-person,
@@ -459,11 +578,7 @@ export class BookingsService {
     return booking;
   }
 
-  async updateOfflinePayment(
-    bookingId: string,
-    merchantId: string,
-    dto: UpdateOfflinePaymentDto,
-  ) {
+  async updateOfflinePayment(bookingId: string, merchantId: string, dto: UpdateOfflinePaymentDto) {
     await this.getOfflineBookingForMerchant(bookingId, merchantId);
 
     return this.prisma.booking.update({
@@ -475,8 +590,8 @@ export class BookingsService {
       },
       include: {
         vehicle: true,
-        renter: true,
-        merchant: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
       },
     });
   }
@@ -496,8 +611,8 @@ export class BookingsService {
       },
       include: {
         vehicle: true,
-        renter: true,
-        merchant: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
       },
     });
   }
@@ -542,10 +657,11 @@ export class BookingsService {
         where: {
           merchantId,
           status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
+          ...VISIBLE_TO_MERCHANT,
         },
       }),
       this.prisma.booking.count({
-        where: { merchantId },
+        where: { merchantId, ...VISIBLE_TO_MERCHANT },
       }),
       this.prisma.booking.aggregate({
         where: {
@@ -592,14 +708,61 @@ export class BookingsService {
    * so both channels block each other on overlapping dates. Considers
    * PENDING + ACCEPTED bookings (i.e. anything actively holding the vehicle).
    */
-  private findOverlappingBooking(vehicleId: string, startDate: Date, endDate: Date) {
-    return this.prisma.booking.findFirst({
+  private findOverlappingBooking(
+    vehicleId: string,
+    startDate: Date,
+    endDate: Date,
+    client: TxClient | PrismaService = this.prisma,
+  ) {
+    return client.booking.findFirst({
       where: {
         vehicleId,
         status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
         startDate: { lt: endDate },
         endDate: { gt: startDate },
+        // An unpaid request whose payment window has lapsed no longer holds
+        // the car (the expiry job cancels it within a minute).
+        OR: [
+          { paymentStatus: null },
+          { paymentStatus: { not: BookingPaymentStatus.UNPAID } },
+          { paymentDueAt: { gt: new Date() } },
+        ],
       },
+    });
+  }
+
+  /**
+   * Atomically move a booking from one of `fromStatuses` to a new status.
+   * Guards against races with the expiry cron, the other party, or a double
+   * tap (e.g. a merchant accepting a booking the renter just cancelled).
+   */
+  private async transitionStatus(
+    bookingId: string,
+    fromStatuses: BookingStatus[],
+    data: Prisma.BookingUpdateManyMutationInput,
+    include: Prisma.BookingInclude,
+  ) {
+    const result = await this.prisma.booking.updateMany({
+      where: { id: bookingId, status: { in: fromStatuses } },
+      data,
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(ERROR_MESSAGES.BOOKING_STATUS_CHANGED);
+    }
+
+    return this.prisma.booking.findUnique({ where: { id: bookingId }, include });
+  }
+
+  /**
+   * Run `fn` in a transaction holding a Postgres advisory lock scoped to the
+   * vehicle, so availability check + insert are atomic across requests and
+   * across app instances. The lock is released when the transaction ends.
+   */
+  private withVehicleLock<T>(vehicleId: string, fn: (tx: TxClient) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${vehicleId}))`;
+      return fn(tx);
     });
   }
 

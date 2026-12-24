@@ -58,8 +58,9 @@ export class OTPUtils {
    */
   static generate(length: number = OTP_CONFIG.LENGTH): string {
     const min = Math.pow(10, length - 1);
-    const max = Math.pow(10, length) - 1;
-    return Math.floor(min + Math.random() * (max - min + 1)).toString();
+    const max = Math.pow(10, length);
+    // crypto.randomInt is cryptographically secure (Math.random is not)
+    return crypto.randomInt(min, max).toString();
   }
 
   /**
@@ -78,7 +79,10 @@ export class OTPUtils {
    * @returns true if match, false otherwise
    */
   static verify(otp: string, hash: string): boolean {
-    return this.hash(otp) === hash;
+    const candidate = Buffer.from(this.hash(otp), 'hex');
+    const expected = Buffer.from(hash ?? '', 'hex');
+    if (candidate.length !== expected.length) return false;
+    return crypto.timingSafeEqual(candidate, expected);
   }
 
   /**

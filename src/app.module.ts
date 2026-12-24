@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -18,24 +19,32 @@ import { KYCModule } from './kyc/kyc.module';
 import { SystemConfigModule } from './system-config/system-config.module';
 import { BookingExpiryModule } from './booking-expiry/booking-expiry.module';
 import { AdminModule } from './admin/admin.module';
+import { PaymentsModule } from './payments/payments.module';
 import { AppController } from './app.controller';
+import { RATE_LIMITS } from './common/constants/config';
+import { validateEnv } from './common/config/env.validation';
 
 @Module({
   controllers: [AppController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
   imports: [
     // Configuration
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
 
     // Schedule for cron jobs
     ScheduleModule.forRoot(),
 
     // Rate limiting
+    // Rate limiting — applied to every route by the global ThrottlerGuard below.
+    // Sensitive routes (OTP) tighten this with @Throttle().
     ThrottlerModule.forRoot([
       {
-        ttl: 60000, // 1 minute
-        limit: 10, // 10 requests per minute
+        name: 'default',
+        ttl: RATE_LIMITS.DEFAULT_TTL,
+        limit: Number(process.env.RATE_LIMIT_PER_MINUTE) || RATE_LIMITS.DEFAULT_LIMIT,
       },
     ]),
 
@@ -56,6 +65,7 @@ import { AppController } from './app.controller';
     SystemConfigModule,
     BookingExpiryModule,
     AdminModule,
+    PaymentsModule,
   ],
 })
 export class AppModule {}

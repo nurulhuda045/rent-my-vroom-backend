@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadLicenseDto, ApproveLicenseDto, UpdateProfileDto } from './dto/users.dto';
-import { LicenseStatus, Role } from '../generated/prisma/client';
+import { BookingStatus, LicenseStatus, Role } from '../generated/prisma/client';
+import { FileType } from '../uploads/dto/uploads.dto';
 import { MessagingService } from '../messaging/messaging.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { ERROR_MESSAGES, USER_PROFILE_FIELDS, RENTER_FIELDS } from '../common';
@@ -30,7 +31,9 @@ export class UsersService {
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
       data: {
-        licenseUrl: this.uploadsService.buildPublicUrl(dto.licenseKey),
+        licenseUrl: this.uploadsService.buildPublicUrl(
+          this.uploadsService.assertKeyOwnedBy(dto.licenseKey, userId, [FileType.LICENSE]),
+        ),
         licenseStatus: LicenseStatus.PENDING,
       },
       select: RENTER_FIELDS,
@@ -94,6 +97,45 @@ export class UsersService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Permanently delete the current renter's account (required by the App
+   * Store / Play Store account-deletion policies).
+   *
+   * - Refused while the renter has a PENDING or ACCEPTED booking, so a merchant
+   *   is never left with a live booking whose customer vanished.
+   * - Past bookings are kept for the merchant's records with the renter link
+   *   removed (Booking.renterId is ON DELETE SET NULL). KYC, refresh tokens,
+   *   messages and reviews authored by the user are removed by cascade.
+   * - Merchant and admin accounts are not self-deletable here because their
+   *   vehicles and bookings belong to other people's history; they go through
+   *   support.
+   */
+  async deleteAccount(userId: string) {
+    const user = await this.findUserById(userId);
+
+    if (user.role !== Role.RENTER) {
+      throw new ForbiddenException(ERROR_MESSAGES.ACCOUNT_DELETE_RENTER_ONLY);
+    }
+
+    const activeBookings = await this.prisma.booking.count({
+      where: {
+        renterId: userId,
+        status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
+      },
+    });
+
+    if (activeBookings > 0) {
+      throw new ConflictException(ERROR_MESSAGES.ACCOUNT_DELETE_ACTIVE_BOOKINGS);
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.oTP.deleteMany({ where: { phone: user.phone } }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    return { message: 'Your account has been deleted' };
   }
 
   async getPendingLicenses() {

@@ -29,7 +29,17 @@ export class OTPService {
       'OTP_RESEND_COOLDOWN_SECONDS',
       OTP_CONFIG.RESEND_COOLDOWN_SECONDS,
     );
-    this.testOTP = this.configService.get<string>('TEST_OTP', null);
+    const configuredTestOTP = this.configService.get<string>('TEST_OTP', null)?.trim() || null;
+    const isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+
+    if (configuredTestOTP && isProduction) {
+      // Never allow a shared, hardcoded OTP in production: it would let anyone
+      // sign in to any phone number.
+      this.logger.error('TEST_OTP is set but NODE_ENV=production — ignoring TEST_OTP.');
+      this.testOTP = null;
+    } else {
+      this.testOTP = configuredTestOTP;
+    }
 
     if (this.testOTP) {
       this.logger.warn(

@@ -11,6 +11,7 @@ export * from './constants/prisma-selects';
 // Utils
 export * from './utils/helpers';
 export * from './utils/geo';
+export * from './utils/booking-windows';
 
 // Filters
 export * from './filters/prisma-exception.filter';

@@ -67,11 +67,7 @@ export class KYCService {
 
     this.logger.log(`KYC approved for user ${kyc.userId}`);
 
-    await this.messaging.notifyKycApproved(
-      kyc.user.email,
-      kyc.user.firstName,
-      kyc.user.phone,
-    );
+    await this.messaging.notifyKycApproved(kyc.user.email, kyc.user.firstName, kyc.user.phone);
 
     return {
       message: SUCCESS_MESSAGES.KYC_APPROVED,
@@ -153,6 +149,7 @@ export class KYCService {
       data: {
         registrationStep,
         licenseStatus: licenseStatus as any,
+        licenseApprovedAt: licenseStatus === 'APPROVED' ? new Date() : null,
       },
     });
   }

@@ -137,6 +137,10 @@ The API will be available at:
 - **API:** http://localhost:3000
 - **Swagger Docs:** http://localhost:3000/api
 
+## 📱 Renter app
+
+See [docs/RENTER_API.md](docs/RENTER_API.md) for the renter sign-in, booking and payment flow.
+
 ## 📚 API Documentation
 
 ### Authentication Endpoints
@@ -238,8 +242,8 @@ User (Renter) → Bookings → Messages
 # Unit tests
 npm run test
 
-# E2E tests
-npm run test:e2e
+# E2E tests (real PostgreSQL; the database is TRUNCATED)
+E2E_DATABASE_URL=postgresql://user@localhost:5432/rmv_test npm run test:e2e
 
 # Test coverage
 npm run test:cov

@@ -34,6 +34,25 @@ enum PaymentMethod {
   OTHER
 }
 
+// Payment state of an ONLINE booking. Null for OFFLINE bookings (merchant
+// collects payment directly) and for ONLINE bookings created before online
+// payment existed.
+enum BookingPaymentStatus {
+  UNPAID
+  PAID
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PaymentStatus {
+  CREATED
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUND_PENDING
+  REFUNDED
+}
+
 enum LicenseStatus {
   PENDING
   APPROVED
@@ -95,6 +114,7 @@ model User {
   reviews            Review[]
   refreshTokens      RefreshToken[]
   kyc                KYC?
+  payments           Payment[]
 
   @@index([email])
   @@index([phone])
@@ -203,6 +223,12 @@ model Booking {
   amountCollected Decimal?       @db.Decimal(10, 2)
   paymentNote     String?
 
+  // Online payment (renter pays to confirm an ONLINE booking).
+  paymentStatus BookingPaymentStatus?
+  // Unpaid ONLINE bookings are released after this time.
+  paymentDueAt  DateTime?
+  paidAt        DateTime?
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -214,6 +240,7 @@ model Booking {
   // Relations
   messages Message[]
   review   Review?
+  payments Payment[]
 
   @@index([renterId])
   @@index([merchantId])
@@ -223,6 +250,36 @@ model Booking {
   @@index([responseDeadline])
   @@index([source, merchantId])
   @@index([offlineCustomerPhone])
+  @@index([paymentStatus, paymentDueAt])
+}
+
+// One payment attempt for an ONLINE booking. `provider` names the gateway
+// (MOCK until a real gateway such as Razorpay is plugged in).
+model Payment {
+  id        String  @id @default(uuid()) @db.Uuid
+  bookingId String  @db.Uuid
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId    String? @db.Uuid
+  user      User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  amount   Decimal       @db.Decimal(10, 2)
+  currency String        @default("INR")
+  provider String
+  status   PaymentStatus @default(CREATED)
+
+  providerOrderId   String  @unique
+  providerPaymentId String?
+  providerRefundId  String?
+  failureReason     String?
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  paidAt     DateTime?
+  refundedAt DateTime?
+
+  @@index([bookingId])
+  @@index([userId])
+  @@index([status])
 }
 
 model Message {

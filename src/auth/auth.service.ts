@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
   HttpException,
   HttpStatus,
   Logger,
@@ -20,7 +21,8 @@ import {
 } from './dto/auth.dto';
 import { OTPService } from '../otp/otp.service';
 import { UploadsService } from '../uploads/uploads.service';
-import { Role, RegistrationStep, KYCStatus } from '../generated/prisma/client';
+import { FileType } from '../uploads/dto/uploads.dto';
+import { Role, RegistrationStep, KYCStatus, LicenseStatus } from '../generated/prisma/client';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -290,38 +292,62 @@ export class AuthService implements OnModuleInit {
       throw new ConflictException('Please complete your profile first');
     }
 
-    if (user.kyc) {
-      if (user.kyc.status === KYCStatus.REJECTED) {
-        // Allow re-submission after rejection — delete the old record first
-        await this.prisma.kYC.delete({ where: { userId } });
-      } else {
-        // PENDING or APPROVED — block re-submission
-        throw new ConflictException(
-          user.kyc.status === KYCStatus.PENDING
-            ? 'KYC is already under review'
-            : 'KYC has already been approved',
-        );
-      }
+    // The licence must still be valid; an expired licence can't be used to rent.
+    const licenseExpiryDate = new Date(dto.licenseExpiryDate);
+    if (Number.isNaN(licenseExpiryDate.getTime())) {
+      throw new BadRequestException('licenseExpiryDate must be a valid date (YYYY-MM-DD)');
+    }
+    if (licenseExpiryDate.getTime() <= Date.now()) {
+      throw new BadRequestException('Your driving licence has expired');
     }
 
-    // Create KYC record
-    const kyc = await this.prisma.kYC.create({
-      data: {
-        userId,
-        licenseNumber: dto.licenseNumber,
-        licenseImageUrl: this.uploadsService.buildPublicUrl(dto.licenseImageKey),
-        holderPhotoUrl: this.uploadsService.buildPublicUrl(dto.holderPhotoKey),
-        licenseExpiryDate: new Date(dto.licenseExpiryDate),
-        status: KYCStatus.PENDING,
-      },
-    });
+    // Uploaded files must belong to this user (issued by /uploads/presign).
+    const licenseImageKey = this.uploadsService.assertKeyOwnedBy(dto.licenseImageKey, userId, [
+      FileType.LICENSE,
+    ]);
+    const holderPhotoKey = this.uploadsService.assertKeyOwnedBy(dto.holderPhotoKey, userId, [
+      FileType.HOLDER_PHOTO,
+      FileType.LICENSE, // older app builds uploaded the selfie with the licence type
+    ]);
 
-    // Update user registration step
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        registrationStep: RegistrationStep.KYC_PENDING,
-      },
+    if (user.kyc && user.kyc.status !== KYCStatus.REJECTED) {
+      // PENDING or APPROVED — block re-submission
+      throw new ConflictException(
+        user.kyc.status === KYCStatus.PENDING
+          ? 'KYC is already under review'
+          : 'KYC has already been approved',
+      );
+    }
+
+    // Replace a rejected submission (if any), create the new one, and move the
+    // user back to "under review" — licenceStatus included, so clients that
+    // read it stop showing the old rejection — all in one transaction.
+    const kyc = await this.prisma.$transaction(async (tx) => {
+      if (user.kyc) {
+        await tx.kYC.delete({ where: { userId } });
+      }
+
+      const created = await tx.kYC.create({
+        data: {
+          userId,
+          licenseNumber: dto.licenseNumber.trim(),
+          licenseImageUrl: this.uploadsService.buildPublicUrl(licenseImageKey),
+          holderPhotoUrl: this.uploadsService.buildPublicUrl(holderPhotoKey),
+          licenseExpiryDate,
+          status: KYCStatus.PENDING,
+        },
+      });
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          registrationStep: RegistrationStep.KYC_PENDING,
+          licenseStatus: LicenseStatus.PENDING,
+          licenseApprovedAt: null,
+        },
+      });
+
+      return created;
     });
 
     return {

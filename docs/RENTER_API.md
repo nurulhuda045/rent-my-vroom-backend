@@ -1,0 +1,106 @@
+# Renter app API guide
+
+What the renter mobile app needs from this backend. Full request/response
+schemas are in Swagger at `/api` (enabled outside production, or with
+`SWAGGER_ENABLED=true`). All authenticated calls send
+`Authorization: Bearer <accessToken>`.
+
+## Sign-in and onboarding
+
+| Step | Call |
+| --- | --- |
+| Send code | `POST /auth/send-otp` `{ phone: "+91…", role: "RENTER" }` — limited to 5 per 10 min per IP |
+| Verify code | `POST /auth/verify-otp` `{ phone, otp: "6 digits", role: "RENTER" }` → `{ user, accessToken, refreshToken }` — 10 per 10 min per IP |
+| Refresh | `POST /auth/refresh` `{ refreshToken }` (send only this field) → new pair; the old refresh token stops working |
+| Profile | `POST /auth/complete-profile/renter` `{ firstName, lastName, email? }` → 201 |
+| Upload URL | `POST /uploads/presign` `{ fileName, contentType, fileType }` → `{ uploadUrl, key, publicUrl }`; then `PUT` the file to `uploadUrl` with the same `Content-Type` |
+| KYC | `POST /auth/submit-kyc` `{ licenseNumber, licenseImageKey, holderPhotoKey, licenseExpiryDate: "YYYY-MM-DD" }` → 201 |
+| Where am I? | `GET /auth/registration-status` → `{ user, nextStep }` |
+
+- `fileType`: `license` (jpeg/png/webp/heic/heif/pdf), `holder-photo` (images),
+  `vehicle-image` (images). Other content types are refused.
+- KYC keys must be ones this user got from `/uploads/presign`; the licence must
+  not be expired. Resubmitting after a rejection resets `licenseStatus` to
+  `PENDING` and `nextStep` to `waiting_for_kyc_approval`.
+- `nextStep` values: `complete_profile`, `submit_kyc`,
+  `waiting_for_kyc_approval`, `registration_complete`.
+- Read status from `/auth/registration-status` or `/users/me`, **not** from the
+  JWT claims: the token's `registrationStep` is a snapshot from when it was
+  issued (up to 15 minutes old). After KYC approval, either call one of these
+  endpoints or refresh the token.
+
+## Profile and account
+
+- `GET /users/me`, `PATCH /users/me` (names, email, address; phone can't be changed here).
+- `DELETE /users/me` — permanently deletes a renter account. 409 while the
+  renter has a PENDING or ACCEPTED booking.
+
+## Finding a car
+
+`GET /vehicles` (public). Query: `startDate`, `endDate` (ISO), `latitude` +
+`longitude` + `radiusKm` (together), `isAvailable` (defaults to `true`),
+`page` + `limit` (optional; without them the full list is returned). Each
+vehicle has `merchant: { id, firstName, businessName, city, state, country,
+latitude, longitude }` and, for radius searches, `distanceKm`.
+
+`GET /vehicles/:id` adds `bookings: [{ startDate, endDate }]` — upcoming busy
+windows to grey out in a date picker.
+
+Reviews: `GET /reviews/merchant/:merchantId`.
+
+## Booking and paying
+
+Online bookings must be paid to be confirmed.
+
+1. `POST /bookings` `{ vehicleId, startDate, endDate, renterNotes? }` → booking
+   with `status: PENDING`, `paymentStatus: UNPAID`, `paymentDueAt`
+   (15 minutes; `PAYMENT_WINDOW_MINUTES`). The merchant can't see it yet.
+2. `POST /payments/bookings/:bookingId/order` → `{ paymentId, provider, orderId,
+   amount, currency, paymentDueAt, clientParams }`. Calling again before paying
+   returns the same open order.
+3. Run the gateway checkout with `clientParams`. With the mock gateway there's
+   no checkout: go straight to step 4.
+4. `POST /payments/:paymentId/verify` `{ providerPaymentId, signature }`.
+   Mock gateway: `signature: "mock_success"` succeeds, anything else fails.
+   - 200 → `{ status: "SUCCEEDED", booking: { status, paymentStatus: "PAID", responseDeadline } }`.
+     The merchant is notified and must answer by `responseDeadline`
+     (1 hour for same-day trips, else 24 hours).
+   - 400 → payment failed; start again at step 2 (a new order is created).
+   - 409 → the booking expired or was cancelled meanwhile; any money taken is refunded.
+5. `GET /bookings/:id` to follow it; `GET /bookings/renter` for the list.
+   `GET /payments/bookings/:bookingId` lists payment attempts.
+
+| `status` | `paymentStatus` | Meaning for the renter |
+| --- | --- | --- |
+| PENDING | UNPAID | Waiting for your payment (until `paymentDueAt`) |
+| PENDING | PAID | Paid, waiting for the merchant (until `responseDeadline`) |
+| ACCEPTED | PAID | Confirmed |
+| REJECTED | REFUNDED / REFUND_PENDING | Merchant declined; refunded |
+| CANCELLED | null/UNPAID | Released — not paid in time, or you withdrew it |
+| CANCELLED | REFUNDED / REFUND_PENDING | Cancelled after paying (by you, or the merchant didn't answer); refunded |
+| COMPLETED | PAID | Trip finished — you can review it |
+
+`cancellationReason` says why a booking was cancelled.
+
+- Cancel: `PATCH /bookings/:id/cancel`. An unpaid request can be withdrawn any
+  time; a paid one only until the cancellation window before the start
+  (default 4 hours). Paid bookings are refunded.
+- Two renters can't hold the same car for overlapping dates; the second gets 400.
+- 409 on accept/cancel means someone else changed the booking first — refresh.
+
+## After booking
+
+- `GET /bookings/:id` → booking with `vehicle`, `merchant` (name, business,
+  phone, email, address, coordinates), `review`, `unreadMessages`.
+- Messages: `POST /messages/:bookingId` `{ content }` (1–2000 chars),
+  `GET /messages/:bookingId` (marks received messages read).
+- Review a COMPLETED booking: `POST /reviews` `{ bookingId, rating: 1-5, comment? }`.
+
+## Plugging in a real payment gateway
+
+Implement `PaymentGateway` (`src/payments/gateways/payment-gateway.interface.ts`):
+`createOrder`, `verifyPayment` (e.g. Razorpay's HMAC-SHA256 of
+`order_id|payment_id` with the key secret) and `refund`. Register it in
+`payment-gateway.provider.ts` and set `PAYMENT_PROVIDER`. Production refuses
+to start on the mock gateway unless `PAYMENT_ALLOW_MOCK=true`. A gateway
+webhook (for payments that complete after the app is closed) is not built yet.
