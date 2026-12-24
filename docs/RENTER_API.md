@@ -48,6 +48,38 @@ windows to grey out in a date picker.
 
 Reviews: `GET /reviews/merchant/:merchantId`.
 
+## Prices, taxes and fees
+
+Listed prices are **tax-inclusive**: the renter pays exactly the merchant's
+price (`pricePerDay` × days, a part day counts as a day). It is shown split
+into base charge + taxes. The platform's 15% service fee is taken from the
+merchant's side and never added for the renter.
+
+Quote before booking: `GET /bookings/quote?vehicleId=&startDate=&endDate=` →
+
+```json
+{
+  "vehicleId": "…", "startDate": "…", "endDate": "…",
+  "days": 1, "pricePerDay": 500, "available": true,
+  "priceBreakup": {
+    "currency": "INR", "total": 500, "baseAmount": 423.73,
+    "taxRatePercent": 18, "taxAmount": 76.27,
+    "taxes": [
+      { "name": "CGST", "ratePercent": 9, "amount": 38.14 },
+      { "name": "SGST", "ratePercent": 9, "amount": 38.13 }
+    ]
+  }
+}
+```
+
+The same `priceBreakup` object is on `POST /bookings`, `GET /bookings/:id` and
+each item of `GET /bookings/renter`. Show the renter `taxes[]` lines and
+`total`; they always add up exactly. The rate (default 18%, CGST+SGST) is an
+admin setting and is frozen on each booking when it's made.
+
+Bookings also carry `commissionRatePercent`, `commissionAmount` and
+`merchantPayout` (merchant-facing; the renter app can ignore them).
+
 ## Booking and paying
 
 Online bookings must be paid to be confirmed.
@@ -87,6 +119,27 @@ Online bookings must be paid to be confirmed.
   (default 4 hours). Paid bookings are refunded.
 - Two renters can't hold the same car for overlapping dates; the second gets 400.
 - 409 on accept/cancel means someone else changed the booking first — refresh.
+
+## Invoices
+
+Issued automatically when a booking is paid, in the merchant's name (with the
+merchant's GSTIN if set), numbered `RTP/<financial year>/<6 digits>`, e.g.
+`RTP/2026-27/000001`. A refund marks it `CANCELLED`.
+
+- `GET /invoices/bookings/:bookingId` (renter or merchant; 404 until paid) →
+  `{ id, number, status: ISSUED|CANCELLED, bookingId, issuedAt, cancelledAt,
+  currency, seller: { name, businessName, gstNumber, address, phone, email },
+  buyer: { name, phone, email }, details: { description, vehicle, startDate,
+  endDate, days, paymentRef, paymentProvider }, baseAmount, taxRatePercent,
+  taxes: [{ name, ratePercent, amount }], taxAmount, totalAmount }`
+- `GET /invoices/bookings/:bookingId/html` → printable page (open in a web
+  view with the auth header, or print/share as PDF).
+- Merchants: `GET /invoices/merchant/statement?from=&to=` → `{ bookings: [{
+  bookingId, invoiceNumber, status, startDate, endDate, vehicle, total,
+  baseAmount, taxAmount, commissionRatePercent, commissionAmount,
+  merchantPayout }], totals: { bookings, total, baseAmount, taxAmount,
+  commissionAmount, merchantPayout } }`. Merchants set their GSTIN with
+  `PATCH /users/me { gstNumber }`.
 
 ## After booking
 
