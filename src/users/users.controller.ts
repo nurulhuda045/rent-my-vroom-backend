@@ -63,10 +63,18 @@ export class UsersController {
 
   @Delete('me')
   @UseGuards(RolesGuard)
-  @Roles(Role.RENTER)
-  @ApiOperation({ summary: 'Permanently delete my account (Renter only)' })
+  @Roles(Role.RENTER, Role.MERCHANT)
+  @ApiOperation({
+    summary: 'Delete my account (renters and merchants)',
+    description:
+      'Renters are removed. Merchants are closed and their personal details erased; past bookings and invoices are kept. See docs/MERCHANT_API.md.',
+  })
   @ApiResponse({ status: 200, description: 'Account deleted' })
-  @ApiResponse({ status: 409, description: 'Account has a pending or accepted booking' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Account has a pending or accepted booking (or, for merchants, a refund in flight)',
+  })
   async deleteAccount(@GetUser('id') userId: string) {
     return this.usersService.deleteAccount(userId);
   }

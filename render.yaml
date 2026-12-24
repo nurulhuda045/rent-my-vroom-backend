@@ -20,6 +20,11 @@ services:
       # rate limiting sees each client's own IP.
       - key: TRUST_PROXY
         value: '1'
+      # Shared secret the merchant portal's server sends (X-Routrip-Proxy-Key)
+      # so the API rate-limits each merchant by their own IP. Copy the generated
+      # value into the portal's environment.
+      - key: TRUSTED_PROXY_KEY
+        generateValue: true
       # Neon DIRECT connection string (not the "-pooler" host), with sslmode=require
       - key: DATABASE_URL
         sync: false

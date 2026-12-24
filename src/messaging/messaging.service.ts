@@ -14,6 +14,7 @@ import {
   renderBookingRejected,
   renderBookingCompleted,
   renderBookingCancelledMerchant,
+  renderBookingCancelledByMerchantRenter,
   renderBookingAutoCancelledRenter,
   renderBookingAutoCancelledMerchant,
 } from '../notifications/templates';
@@ -201,6 +202,24 @@ export class MessagingService {
     await this.notifications.sendTransactionalEmail(email, subject, html);
     const { vehicle, start, end } = this.bookingLines(booking);
     await this.sendTransactionalWa(NotificationEvent.BOOKING_CANCELLED_MERCHANT, phone, [
+      firstName?.trim() || 'there',
+      vehicle,
+      start,
+      end,
+    ]);
+  }
+
+  async notifyBookingCancelledByMerchantRenter(
+    email: string | null | undefined,
+    firstName: string | null | undefined,
+    phone: string | null | undefined,
+    booking: BookingEmailPayload,
+    reason: string,
+  ): Promise<void> {
+    const { subject, html } = renderBookingCancelledByMerchantRenter(firstName, booking, reason);
+    await this.notifications.sendTransactionalEmail(email, subject, html);
+    const { vehicle, start, end } = this.bookingLines(booking);
+    await this.sendTransactionalWa(NotificationEvent.BOOKING_CANCELLED_BY_MERCHANT_RENTER, phone, [
       firstName?.trim() || 'there',
       vehicle,
       start,

@@ -51,6 +51,13 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
       );
     }
 
+    const proxyKey = value('TRUSTED_PROXY_KEY');
+    if (proxyKey && proxyKey.length < MIN_PRODUCTION_SECRET_LENGTH) {
+      errors.push(
+        `TRUSTED_PROXY_KEY must be a random string of at least ${MIN_PRODUCTION_SECRET_LENGTH} characters in production`,
+      );
+    }
+
     if (value('JWT_SECRET') && value('JWT_SECRET') === value('JWT_REFRESH_SECRET')) {
       errors.push('JWT_SECRET and JWT_REFRESH_SECRET must be different in production');
     }

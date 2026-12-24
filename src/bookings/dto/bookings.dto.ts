@@ -9,6 +9,7 @@ import {
   IsEmail,
   Min,
   MaxLength,
+  IsNotEmpty,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { BookingSource, PaymentMethod } from '../../generated/prisma/client';
@@ -52,6 +53,18 @@ export class UpdateBookingStatusDto {
   @IsOptional()
   @IsString()
   merchantNotes?: string;
+}
+
+export class MerchantCancelBookingDto {
+  @ApiProperty({
+    example: 'The car failed its service check and is off the road',
+    description: 'Shown to the renter in the cancellation email',
+    maxLength: 500,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason: string;
 }
 
 export class CreateOfflineBookingDto {

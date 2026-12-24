@@ -109,6 +109,10 @@ model User {
   latitude     Decimal? @db.Decimal(10, 8)
   longitude    Decimal? @db.Decimal(11, 8)
 
+  // Set when a merchant deletes their account. The row is kept, with its
+  // personal details erased, so renters' trips and tax invoices survive.
+  deletedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

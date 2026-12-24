@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from './prisma/prisma.module';
@@ -25,10 +25,15 @@ import { PricingModule } from './pricing/pricing.module';
 import { AppController } from './app.controller';
 import { RATE_LIMITS } from './common/constants/config';
 import { validateEnv } from './common/config/env.validation';
+import {
+  AppThrottlerGuard,
+  SUBJECT_THROTTLER,
+  skipUnlessSubjectThrottled,
+} from './common/throttling/app-throttler.guard';
 
 @Module({
   controllers: [AppController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
   imports: [
     // Configuration
     ConfigModule.forRoot({
@@ -39,14 +44,21 @@ import { validateEnv } from './common/config/env.validation';
     // Schedule for cron jobs
     ScheduleModule.forRoot(),
 
-    // Rate limiting
-    // Rate limiting — applied to every route by the global ThrottlerGuard below.
-    // Sensitive routes (OTP) tighten this with @Throttle().
+    // Rate limiting — applied to every route by the global AppThrottlerGuard.
+    // `default` counts per client IP; `subject` counts per phone number or
+    // refresh token on the auth routes that opt in (see app-throttler.guard.ts).
     ThrottlerModule.forRoot([
       {
         name: 'default',
         ttl: RATE_LIMITS.DEFAULT_TTL,
         limit: Number(process.env.RATE_LIMIT_PER_MINUTE) || RATE_LIMITS.DEFAULT_LIMIT,
+      },
+      {
+        name: SUBJECT_THROTTLER,
+        // Placeholder values: every opted-in route sets its own limit.
+        ttl: RATE_LIMITS.DEFAULT_TTL,
+        limit: RATE_LIMITS.DEFAULT_LIMIT,
+        skipIf: skipUnlessSubjectThrottled,
       },
     ]),
 

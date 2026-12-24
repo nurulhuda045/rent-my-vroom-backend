@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { LicenseStatus, Role } from '../generated/prisma/client';
+import { BookingStatus, LicenseStatus, Role } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
 import { makeUploadsService } from '../test-utils/uploads';
 
@@ -141,11 +141,87 @@ describe('UsersService.deleteAccount', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('refuses merchant self-deletion', async () => {
-    const prisma = makePrisma(Role.MERCHANT, 0);
+  it('refuses admin self-deletion', async () => {
+    const prisma = makePrisma(Role.ADMIN, 0);
     const service = new UsersService(prisma, {} as any, makeUploadsService());
 
     await expect(service.deleteAccount('u1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('UsersService.deleteAccount (merchant)', () => {
+  const makeMerchantPrisma = (blockingBookings: number) => {
+    const tx: any = {
+      vehicle: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([{ id: 'v1' }, { id: 'v2' }]) // lock pass
+          .mockResolvedValueOnce([{ id: 'v1-aaaaaaaa', licensePlate: 'MH12AB1234' }]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update: jest.fn(),
+      },
+      booking: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'unpaid-1' }]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn().mockResolvedValue(blockingBookings),
+      },
+      payment: { updateMany: jest.fn() },
+      message: { deleteMany: jest.fn() },
+      refreshToken: { deleteMany: jest.fn() },
+      kYC: { deleteMany: jest.fn() },
+      oTP: { deleteMany: jest.fn() },
+      user: { update: jest.fn() },
+      $executeRaw: jest.fn(),
+    };
+    const prisma: any = {
+      user: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'm1', role: Role.MERCHANT, phone: '+919811111111' }),
+      },
+      $transaction: jest.fn((fn: any) => fn(tx)),
+    };
+    return { prisma, tx };
+  };
+
+  it('closes the account, erases personal details and keeps booking history', async () => {
+    const { prisma, tx } = makeMerchantPrisma(0);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.deleteAccount('m1')).resolves.toEqual({
+      message: 'Your account has been deleted',
+    });
+
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(2); // one booking lock per car
+    expect(tx.booking.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['unpaid-1'] }, status: BookingStatus.PENDING },
+      }),
+    );
+    expect(tx.vehicle.deleteMany).toHaveBeenCalledWith({
+      where: { merchantId: 'm1', bookings: { none: {} } },
+    });
+    expect(tx.vehicle.update).toHaveBeenCalledWith({
+      where: { id: 'v1-aaaaaaaa' },
+      data: { isAvailable: false, licensePlate: 'MH12AB1234#deleted-v1-aaaaa' },
+    });
+    expect(tx.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'm1' } });
+    expect(tx.oTP.deleteMany).toHaveBeenCalledWith({ where: { phone: '+919811111111' } });
+    const data = tx.user.update.mock.calls[0][0].data;
+    expect(data.deletedAt).toBeInstanceOf(Date);
+    expect(data.phone).toBe('deleted:m1');
+    expect(data.email).toBeNull();
+    expect(data.gstNumber).toBeNull();
+    expect(data.addressLine1).toBeNull();
+  });
+
+  it('refuses while a booking is pending, accepted or being refunded', async () => {
+    const { prisma, tx } = makeMerchantPrisma(1);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.deleteAccount('m1')).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.vehicle.deleteMany).not.toHaveBeenCalled();
   });
 });
 

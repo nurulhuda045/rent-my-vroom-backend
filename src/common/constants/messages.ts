@@ -56,12 +56,19 @@ export const ERROR_MESSAGES = {
   BOOKING_VEHICLE_UNAVAILABLE: 'Vehicle is not available',
   BOOKING_OFFLINE_ONLY: 'This action is only available for offline bookings',
   BOOKING_OFFLINE_CANCEL_NOT_ALLOWED: 'Only accepted offline bookings can be cancelled',
+  BOOKING_ONLINE_ONLY: 'Use the offline cancel action for walk-in bookings',
+  BOOKING_MERCHANT_CANCEL_NOT_ALLOWED:
+    'Only accepted bookings can be cancelled. Reject a pending request instead.',
+  BOOKING_MERCHANT_CANCEL_STARTED:
+    'This trip has already started. Mark it completed instead of cancelling it.',
   BOOKING_STATUS_CHANGED: 'This booking was updated by someone else. Please refresh and try again.',
   BOOKING_VIEW_UNAUTHORIZED: 'You can only view your own bookings',
   BOOKING_LICENSE_EXPIRES:
     'Your driving licence expires before the end of this booking. Please update your KYC with a valid licence.',
-  ACCOUNT_DELETE_RENTER_ONLY:
-    'Only renter accounts can be deleted from the app. Please contact support to close this account.',
+  ACCOUNT_DELETE_NOT_ALLOWED:
+    'This account cannot be deleted from the app. Please contact support to close it.',
+  ACCOUNT_DELETE_MERCHANT_ACTIVE_BOOKINGS:
+    'You have bookings that are pending, accepted or waiting for a refund. Reject, complete or cancel them before deleting your account.',
   ACCOUNT_DELETE_ACTIVE_BOOKINGS:
     'You have a pending or upcoming booking. Cancel it or wait until it is completed before deleting your account.',
   BOOKING_PAYMENT_PENDING: 'This booking has not been paid yet and cannot be accepted',
@@ -74,6 +81,7 @@ export const ERROR_MESSAGES = {
     'This booking is no longer waiting for payment (it expired or was cancelled). Any amount paid will be refunded.',
   INVOICE_NOT_FOUND: 'No invoice yet — invoices are issued once a booking is paid',
   MESSAGE_NO_RECIPIENT: 'This booking has no app user to message',
+  MESSAGE_RECIPIENT_DELETED: 'This person has closed their account',
 
   // Role errors
   MERCHANT_ONLY: 'Only merchants can perform this action',

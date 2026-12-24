@@ -51,7 +51,7 @@ export class AdminService {
       offlineCollected,
     ] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.user.count({ where: { role: Role.MERCHANT } }),
+      this.prisma.user.count({ where: { role: Role.MERCHANT, deletedAt: null } }),
       this.prisma.user.count({ where: { role: Role.RENTER } }),
       this.prisma.vehicle.count(),
       this.prisma.booking.count({
