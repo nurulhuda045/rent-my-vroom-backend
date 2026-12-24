@@ -8,7 +8,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateVehicleDto, FindVehiclesQueryDto, UpdateVehicleDto } from './dto/vehicles.dto';
 import { Prisma, Role } from '../generated/prisma/client';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES, MERCHANT_FIELDS, GeoUtils } from '../common';
+import {
+  ERROR_MESSAGES,
+  SUCCESS_MESSAGES,
+  MERCHANT_FIELDS,
+  PUBLIC_MERCHANT_FIELDS,
+  PAGINATION,
+  GeoUtils,
+} from '../common';
+import { FileType } from '../uploads/dto/uploads.dto';
 import { UploadsService } from '../uploads/uploads.service';
 
 type VehicleSearchCriteria = {
@@ -41,7 +49,7 @@ export class VehiclesService {
 
     const vehicle = await this.prisma.vehicle.create({
       data: {
-        ...this.mapCreateVehicleAssetKeys(dto),
+        ...this.mapCreateVehicleAssetKeys(dto, merchantId),
         merchantId,
       },
       include: {
@@ -58,15 +66,32 @@ export class VehiclesService {
     const criteria = this.normalizeSearchCriteria(query);
 
     if (this.hasGeoSearch(criteria)) {
-      return this.findAllWithinRadius(criteria);
+      const results = await this.findAllWithinRadius(criteria);
+      const { skip, take } = this.buildPagination(query);
+      return take === undefined ? results : results.slice(skip, skip + take);
     }
 
     return this.prisma.vehicle.findMany({
       where: this.buildVehicleWhereInput(criteria),
+      include: { merchant: { select: PUBLIC_MERCHANT_FIELDS } },
       orderBy: {
         createdAt: 'desc',
       },
+      ...this.buildPagination(query),
     });
+  }
+
+  /**
+   * Optional paging. Without `page`/`limit` the full list is returned (keeps
+   * the existing array response for current clients); `limit` is capped.
+   */
+  private buildPagination(query: FindVehiclesQueryDto): { skip?: number; take?: number } {
+    if (query.page === undefined && query.limit === undefined) {
+      return {};
+    }
+    const take = Math.min(query.limit ?? PAGINATION.DEFAULT_LIMIT, PAGINATION.MAX_LIMIT);
+    const page = Math.max(query.page ?? PAGINATION.DEFAULT_PAGE, 1);
+    return { skip: (page - 1) * take, take };
   }
 
   async findMyVehicles(merchantId: string) {
@@ -85,20 +110,21 @@ export class VehiclesService {
       where: { id },
       include: {
         merchant: {
-          select: MERCHANT_FIELDS,
+          select: PUBLIC_MERCHANT_FIELDS,
         },
+        // Upcoming busy windows so the app can grey out unavailable dates.
         bookings: {
           where: {
             status: {
               in: ['ACCEPTED', 'PENDING'],
             },
+            endDate: { gt: new Date() },
           },
           select: {
-            id: true,
             startDate: true,
             endDate: true,
-            status: true,
           },
+          orderBy: { startDate: 'asc' },
         },
       },
     });
@@ -116,7 +142,7 @@ export class VehiclesService {
 
     const updated = await this.prisma.vehicle.update({
       where: { id },
-      data: this.mapUpdateVehicleAssetKeys(dto),
+      data: this.mapUpdateVehicleAssetKeys(dto, merchantId),
     });
 
     return updated;
@@ -125,6 +151,14 @@ export class VehiclesService {
   async remove(id: string, merchantId: string) {
     const vehicle = await this.findVehicleById(id);
     this.verifyOwnership(vehicle.merchantId, merchantId);
+
+    // Deleting a vehicle cascades to its bookings (and their messages and
+    // reviews). Refuse while any booking exists so renters' trips and the
+    // merchant's history are never silently wiped.
+    const bookingCount = await this.prisma.booking.count({ where: { vehicleId: id } });
+    if (bookingCount > 0) {
+      throw new ConflictException(ERROR_MESSAGES.VEHICLE_HAS_BOOKINGS);
+    }
 
     await this.prisma.vehicle.delete({
       where: { id },
@@ -182,16 +216,16 @@ export class VehiclesService {
     return vehicle;
   }
 
-  private mapCreateVehicleAssetKeys(dto: CreateVehicleDto) {
+  private mapCreateVehicleAssetKeys(dto: CreateVehicleDto, merchantId: string) {
     const { imageKeys, ...rest } = dto;
 
     return {
       ...rest,
-      images: imageKeys ? this.uploadsService.buildPublicUrls(imageKeys) : undefined,
+      images: imageKeys ? this.buildOwnedImageUrls(imageKeys, merchantId) : undefined,
     };
   }
 
-  private mapUpdateVehicleAssetKeys(dto: UpdateVehicleDto) {
+  private mapUpdateVehicleAssetKeys(dto: UpdateVehicleDto, merchantId: string) {
     const { imageKeys, ...rest } = dto;
 
     if (!imageKeys) {
@@ -200,8 +234,16 @@ export class VehiclesService {
 
     return {
       ...rest,
-      images: this.uploadsService.buildPublicUrls(imageKeys),
+      images: this.buildOwnedImageUrls(imageKeys, merchantId),
     };
+  }
+
+  private buildOwnedImageUrls(imageKeys: string[], merchantId: string) {
+    return imageKeys.map((key) =>
+      this.uploadsService.buildPublicUrl(
+        this.uploadsService.assertKeyOwnedBy(key, merchantId, [FileType.VEHICLE_IMAGE]),
+      ),
+    );
   }
 
   private normalizeSearchCriteria(query: FindVehiclesQueryDto): VehicleSearchCriteria {
@@ -219,7 +261,9 @@ export class VehiclesService {
     }
 
     return {
-      isAvailable: query.isAvailable,
+      // Public listing hides vehicles the merchant has switched off unless
+      // the caller explicitly asks for them.
+      isAvailable: query.isAvailable ?? true,
       startDate,
       endDate,
       latitude: query.latitude,
@@ -245,6 +289,7 @@ export class VehiclesService {
           in: matches.map((match) => match.id),
         },
       },
+      include: { merchant: { select: PUBLIC_MERCHANT_FIELDS } },
     });
 
     return vehicles

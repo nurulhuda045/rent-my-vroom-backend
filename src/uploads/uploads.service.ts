@@ -2,7 +2,13 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { ConfigService } from '@nestjs/config';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { GetPresignedUrlDto } from './dto/uploads.dto';
+import { randomBytes } from 'crypto';
+import {
+  ALLOWED_CONTENT_TYPES,
+  CONTENT_TYPE_EXTENSIONS,
+  FileType,
+  GetPresignedUrlDto,
+} from './dto/uploads.dto';
 
 @Injectable()
 export class UploadsService {
@@ -33,9 +39,17 @@ export class UploadsService {
   }
 
   async getPresignedUrl(userId: string, dto: GetPresignedUrlDto) {
+    if (!ALLOWED_CONTENT_TYPES[dto.fileType]?.includes(dto.contentType)) {
+      throw new BadRequestException(
+        `contentType ${dto.contentType} is not allowed for ${dto.fileType} uploads`,
+      );
+    }
+
     const timestamp = Date.now();
-    const randomString = Math.random().toString(36).substring(7);
-    const fileExtension = dto.fileName.split('.').pop();
+    const randomString = randomBytes(8).toString('hex');
+    // Derive the extension from the validated content type, never from the
+    // client-supplied file name.
+    const fileExtension = CONTENT_TYPE_EXTENSIONS[dto.contentType];
     const key = `${dto.fileType}/${userId}/${timestamp}-${randomString}.${fileExtension}`;
 
     const command = new PutObjectCommand({
@@ -64,6 +78,28 @@ export class UploadsService {
 
   buildPublicUrls(keys: string[] = []): string[] {
     return keys.map((key) => this.buildPublicUrl(key));
+  }
+
+  /**
+   * Ensure a storage key was issued to this user (via POST /uploads/presign)
+   * for one of the allowed upload kinds. Prevents a user from attaching
+   * another user's uploaded file (e.g. someone else's licence photo).
+   */
+  assertKeyOwnedBy(key: string, userId: string, allowedTypes: FileType[]): string {
+    const normalizedKey = this.normalizeKey(key);
+
+    if (normalizedKey.includes('..') || normalizedKey.includes('//')) {
+      throw new BadRequestException('Invalid file key');
+    }
+
+    const owned = allowedTypes.some((type) => normalizedKey.startsWith(`${type}/${userId}/`));
+    if (!owned) {
+      throw new BadRequestException(
+        'File key must be one you uploaded via /uploads/presign for this purpose',
+      );
+    }
+
+    return normalizedKey;
   }
 
   private normalizeKey(key: string): string {

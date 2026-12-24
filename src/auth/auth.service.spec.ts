@@ -1,50 +1,48 @@
-import { ForbiddenException } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { KYCStatus, RegistrationStep, Role } from '../generated/prisma/client';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { AuthService, REFRESH_REUSE_GRACE_SECONDS } from './auth.service';
+import { KYCStatus, LicenseStatus, RegistrationStep, Role } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
+import { makeUploadsService } from '../test-utils/uploads';
 
 describe('AuthService.submitKYC', () => {
-  it('stores KYC document and holder photo as Cloudflare R2 public urls from keys', async () => {
-    const userId = randomUUID();
-    const kycId = randomUUID();
-
-    const prisma = {
+  const makeKycPrisma = (userId: string, kyc: any = null) => {
+    const prisma: any = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
           id: userId,
           role: Role.RENTER,
           registrationStep: RegistrationStep.PROFILE_COMPLETED,
-          kyc: null,
+          kyc,
         }),
         update: jest.fn().mockResolvedValue({ id: userId }),
       },
       kYC: {
         create: jest.fn().mockResolvedValue({
-          id: kycId,
+          id: randomUUID(),
           status: KYCStatus.PENDING,
           createdAt: new Date(),
         }),
+        delete: jest.fn(),
       },
-    } as any;
+    };
+    prisma.$transaction = jest.fn((fn: any) => fn(prisma));
+    return prisma;
+  };
 
-    const uploadsService = {
-      buildPublicUrl: jest
-        .fn()
-        .mockReturnValueOnce(`https://cdn.example.com/license/${userId}/kyc.jpg`)
-        .mockReturnValueOnce(`https://cdn.example.com/holder-photo/${userId}/selfie.jpg`),
-    } as any;
+  const future = () => `${new Date().getFullYear() + 3}-01-01`;
 
-    const service = new AuthService(prisma, {} as any, {} as any, {} as any, uploadsService);
+  it('stores KYC document and holder photo as Cloudflare R2 public urls from keys', async () => {
+    const userId = randomUUID();
+    const prisma = makeKycPrisma(userId);
+    const service = new AuthService(prisma, {} as any, {} as any, {} as any, makeUploadsService());
 
     await service.submitKYC(userId, {
       licenseNumber: 'DL1234567890',
       licenseImageKey: `license/${userId}/kyc.jpg`,
       holderPhotoKey: `holder-photo/${userId}/selfie.jpg`,
-      licenseExpiryDate: '2028-01-01',
+      licenseExpiryDate: future(),
     });
 
-    expect(uploadsService.buildPublicUrl).toHaveBeenCalledWith(`license/${userId}/kyc.jpg`);
-    expect(uploadsService.buildPublicUrl).toHaveBeenCalledWith(`holder-photo/${userId}/selfie.jpg`);
     expect(prisma.kYC.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -53,6 +51,60 @@ describe('AuthService.submitKYC', () => {
         }),
       }),
     );
+  });
+
+  it("rejects another user's uploaded licence image", async () => {
+    const userId = randomUUID();
+    const prisma = makeKycPrisma(userId);
+    const service = new AuthService(prisma, {} as any, {} as any, {} as any, makeUploadsService());
+
+    await expect(
+      service.submitKYC(userId, {
+        licenseNumber: 'DL1',
+        licenseImageKey: `license/${randomUUID()}/kyc.jpg`,
+        holderPhotoKey: `holder-photo/${userId}/selfie.jpg`,
+        licenseExpiryDate: future(),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.kYC.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an expired licence', async () => {
+    const userId = randomUUID();
+    const prisma = makeKycPrisma(userId);
+    const service = new AuthService(prisma, {} as any, {} as any, {} as any, makeUploadsService());
+
+    await expect(
+      service.submitKYC(userId, {
+        licenseNumber: 'DL1',
+        licenseImageKey: `license/${userId}/kyc.jpg`,
+        holderPhotoKey: `holder-photo/${userId}/selfie.jpg`,
+        licenseExpiryDate: '2020-01-01',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('resubmission after rejection replaces the old KYC and resets licence status to PENDING', async () => {
+    const userId = randomUUID();
+    const prisma = makeKycPrisma(userId, { status: KYCStatus.REJECTED });
+    const service = new AuthService(prisma, {} as any, {} as any, {} as any, makeUploadsService());
+
+    await service.submitKYC(userId, {
+      licenseNumber: 'DL2',
+      licenseImageKey: `license/${userId}/kyc2.jpg`,
+      holderPhotoKey: `holder-photo/${userId}/selfie2.jpg`,
+      licenseExpiryDate: future(),
+    });
+
+    expect(prisma.kYC.delete).toHaveBeenCalledWith({ where: { userId } });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: userId },
+      data: {
+        registrationStep: RegistrationStep.KYC_PENDING,
+        licenseStatus: LicenseStatus.PENDING,
+        licenseApprovedAt: null,
+      },
+    });
   });
 });
 
@@ -81,6 +133,7 @@ describe('AuthService.refresh', () => {
         }),
         create: jest.fn().mockResolvedValue({ id: refreshTokenId }),
         delete: jest.fn().mockResolvedValue({ id: refreshTokenId }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     } as any;
 
@@ -106,6 +159,19 @@ describe('AuthService.refresh', () => {
     const result = await service.refresh(oldRefreshToken);
 
     expect(result).toMatchObject({ accessToken, refreshToken: newRefreshToken });
+
+    // The old token isn't deleted outright: it gets a short grace period so a
+    // concurrent second refresh still succeeds.
+    expect(prisma.refreshToken.delete).not.toHaveBeenCalled();
+    const update = prisma.refreshToken.updateMany.mock.calls[0][0];
+    expect(update.where.token).toBe(oldRefreshToken);
+    const graceMs = update.data.expiresAt.getTime() - Date.now();
+    expect(graceMs).toBeGreaterThan(0);
+    expect(graceMs).toBeLessThanOrEqual(REFRESH_REUSE_GRACE_SECONDS * 1000);
+
+    // Every token gets a unique jwtid.
+    const ids = jwtService.signAsync.mock.calls.map((c: any[]) => c[1].jwtid);
+    expect(new Set(ids).size).toBe(2);
   });
 });
 

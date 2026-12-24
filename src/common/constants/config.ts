@@ -74,7 +74,11 @@ export const BOOKING_CONFIG = {
  */
 export const RATE_LIMITS = {
   DEFAULT_TTL: 60000, // 1 minute
-  DEFAULT_LIMIT: 10, // 10 requests per minute
-  OTP_TTL: 3600000, // 1 hour
-  OTP_LIMIT: 3, // 3 OTP requests per hour
+  DEFAULT_LIMIT: 120, // requests per minute per client IP (override with RATE_LIMIT_PER_MINUTE)
+  SEND_OTP_TTL: 10 * 60000, // 10 minutes
+  SEND_OTP_LIMIT: 5, // OTP sends per IP per 10 minutes
+  VERIFY_OTP_TTL: 10 * 60000,
+  VERIFY_OTP_LIMIT: 10, // OTP verification attempts per IP per 10 minutes
+  REFRESH_TTL: 60000,
+  REFRESH_LIMIT: 20,
 } as const;

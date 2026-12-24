@@ -3,12 +3,14 @@ import {
   UnauthorizedException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
   HttpException,
   HttpStatus,
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -20,7 +22,11 @@ import {
 } from './dto/auth.dto';
 import { OTPService } from '../otp/otp.service';
 import { UploadsService } from '../uploads/uploads.service';
-import { Role, RegistrationStep, KYCStatus } from '../generated/prisma/client';
+import { FileType } from '../uploads/dto/uploads.dto';
+import { Role, RegistrationStep, KYCStatus, LicenseStatus } from '../generated/prisma/client';
+
+/** Seconds a just-rotated refresh token keeps working, for concurrent refreshes. */
+export const REFRESH_REUSE_GRACE_SECONDS = 30;
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -234,6 +240,7 @@ export class AuthService implements OnModuleInit {
         lastName: dto.lastName,
         email: dto.email,
         businessName: dto.businessName,
+        gstNumber: dto.gstNumber,
         addressLine1: dto.addressLine1,
         addressLine2: dto.addressLine2,
         city: dto.city,
@@ -290,38 +297,62 @@ export class AuthService implements OnModuleInit {
       throw new ConflictException('Please complete your profile first');
     }
 
-    if (user.kyc) {
-      if (user.kyc.status === KYCStatus.REJECTED) {
-        // Allow re-submission after rejection — delete the old record first
-        await this.prisma.kYC.delete({ where: { userId } });
-      } else {
-        // PENDING or APPROVED — block re-submission
-        throw new ConflictException(
-          user.kyc.status === KYCStatus.PENDING
-            ? 'KYC is already under review'
-            : 'KYC has already been approved',
-        );
-      }
+    // The licence must still be valid; an expired licence can't be used to rent.
+    const licenseExpiryDate = new Date(dto.licenseExpiryDate);
+    if (Number.isNaN(licenseExpiryDate.getTime())) {
+      throw new BadRequestException('licenseExpiryDate must be a valid date (YYYY-MM-DD)');
+    }
+    if (licenseExpiryDate.getTime() <= Date.now()) {
+      throw new BadRequestException('Your driving licence has expired');
     }
 
-    // Create KYC record
-    const kyc = await this.prisma.kYC.create({
-      data: {
-        userId,
-        licenseNumber: dto.licenseNumber,
-        licenseImageUrl: this.uploadsService.buildPublicUrl(dto.licenseImageKey),
-        holderPhotoUrl: this.uploadsService.buildPublicUrl(dto.holderPhotoKey),
-        licenseExpiryDate: new Date(dto.licenseExpiryDate),
-        status: KYCStatus.PENDING,
-      },
-    });
+    // Uploaded files must belong to this user (issued by /uploads/presign).
+    const licenseImageKey = this.uploadsService.assertKeyOwnedBy(dto.licenseImageKey, userId, [
+      FileType.LICENSE,
+    ]);
+    const holderPhotoKey = this.uploadsService.assertKeyOwnedBy(dto.holderPhotoKey, userId, [
+      FileType.HOLDER_PHOTO,
+      FileType.LICENSE, // older app builds uploaded the selfie with the licence type
+    ]);
 
-    // Update user registration step
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        registrationStep: RegistrationStep.KYC_PENDING,
-      },
+    if (user.kyc && user.kyc.status !== KYCStatus.REJECTED) {
+      // PENDING or APPROVED — block re-submission
+      throw new ConflictException(
+        user.kyc.status === KYCStatus.PENDING
+          ? 'KYC is already under review'
+          : 'KYC has already been approved',
+      );
+    }
+
+    // Replace a rejected submission (if any), create the new one, and move the
+    // user back to "under review" — licenceStatus included, so clients that
+    // read it stop showing the old rejection — all in one transaction.
+    const kyc = await this.prisma.$transaction(async (tx) => {
+      if (user.kyc) {
+        await tx.kYC.delete({ where: { userId } });
+      }
+
+      const created = await tx.kYC.create({
+        data: {
+          userId,
+          licenseNumber: dto.licenseNumber.trim(),
+          licenseImageUrl: this.uploadsService.buildPublicUrl(licenseImageKey),
+          holderPhotoUrl: this.uploadsService.buildPublicUrl(holderPhotoKey),
+          licenseExpiryDate,
+          status: KYCStatus.PENDING,
+        },
+      });
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          registrationStep: RegistrationStep.KYC_PENDING,
+          licenseStatus: LicenseStatus.PENDING,
+          licenseApprovedAt: null,
+        },
+      });
+
+      return created;
     });
 
     return {
@@ -430,13 +461,18 @@ export class AuthService implements OnModuleInit {
         storedToken.user.registrationStep,
       );
 
-      // Delete old refresh token (one-time use)
+      // Rotate: the old refresh token stops working after a short grace
+      // period instead of at once, so two refreshes the app fires at the same
+      // moment (app resume + a 401 retry) both succeed rather than logging
+      // the user out. Only ever shortens the token's life.
+      const graceEndsAt = new Date(Date.now() + REFRESH_REUSE_GRACE_SECONDS * 1000);
       await this.prisma.refreshToken
-        .delete({
-          where: { token: refreshToken },
+        .updateMany({
+          where: { token: refreshToken, expiresAt: { gt: graceEndsAt } },
+          data: { expiresAt: graceEndsAt },
         })
         .catch((error) => {
-          this.logger.warn('Error deleting old refresh token', {
+          this.logger.warn('Error expiring old refresh token', {
             error: error instanceof Error ? error.message : 'Unknown error',
           });
           // Don't throw - token generation was successful
@@ -564,13 +600,18 @@ export class AuthService implements OnModuleInit {
 
     try {
       const [accessToken, refreshToken] = await Promise.all([
+        // A unique jwtid keeps tokens distinct even when two are issued for
+        // the same user in the same second (identical payload + iat would
+        // otherwise produce the same refresh token and hit its unique index).
         this.jwtService.signAsync(payload, {
           secret: jwtSecret,
           expiresIn: this.config.get('JWT_EXPIRATION') || '15m',
+          jwtid: randomUUID(),
         }),
         this.jwtService.signAsync(payload, {
           secret: jwtRefreshSecret,
           expiresIn: this.config.get('JWT_REFRESH_EXPIRATION') || '7d',
+          jwtid: randomUUID(),
         }),
       ]);
 

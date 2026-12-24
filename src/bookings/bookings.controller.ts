@@ -12,6 +12,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { BookingsService } from './bookings.service';
 import {
+  BookingQuoteQueryDto,
   CreateBookingDto,
   CreateOfflineBookingDto,
   MerchantBookingsQueryDto,
@@ -41,6 +42,15 @@ export class BookingsController {
     return this.bookingsService.create(renterId, dto);
   }
 
+  @Get('quote')
+  @ApiOperation({
+    summary: 'Price quote with tax breakup and availability for a vehicle and dates',
+    description: 'The renter pays priceBreakup.total (taxes included). Nothing is held.',
+  })
+  async quote(@Query() query: BookingQuoteQueryDto) {
+    return this.bookingsService.quote(query.vehicleId, query.startDate, query.endDate);
+  }
+
   @Post('offline')
   @UseGuards(RolesGuard)
   @Roles(Role.MERCHANT)
@@ -51,10 +61,7 @@ export class BookingsController {
   @ApiResponse({ status: 201, description: 'Offline booking created successfully' })
   @ApiResponse({ status: 400, description: 'Overlap, invalid dates, or vehicle unavailable' })
   @ApiResponse({ status: 403, description: 'Merchant does not own this vehicle' })
-  async createOffline(
-    @GetUser('id') merchantId: string,
-    @Body() dto: CreateOfflineBookingDto,
-  ) {
+  async createOffline(@GetUser('id') merchantId: string, @Body() dto: CreateOfflineBookingDto) {
     return this.bookingsService.createOffline(merchantId, dto);
   }
 
@@ -136,10 +143,7 @@ export class BookingsController {
   @ApiResponse({ status: 200, description: 'Booking cancelled' })
   @ApiResponse({ status: 400, description: 'Cancellation window expired or invalid status' })
   @ApiResponse({ status: 403, description: 'Can only cancel your own bookings' })
-  async cancelBooking(
-    @Param('id', ParseUUIDPipe) id: string,
-    @GetUser('id') renterId: string,
-  ) {
+  async cancelBooking(@Param('id', ParseUUIDPipe) id: string, @GetUser('id') renterId: string) {
     return this.bookingsService.cancelBooking(id, renterId);
   }
 
@@ -181,5 +185,19 @@ export class BookingsController {
   @ApiResponse({ status: 200, description: 'Statistics retrieved successfully' })
   async getMerchantStats(@GetUser('id') merchantId: string) {
     return this.bookingsService.getMerchantStats(merchantId);
+  }
+
+  // Keep this last so static routes like /bookings/renter match first.
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Get one of my bookings (its renter or its merchant)',
+    description:
+      'Includes vehicle, merchant contact, renter, review, payment status and unreadMessages.',
+  })
+  @ApiResponse({ status: 200, description: 'Booking retrieved' })
+  @ApiResponse({ status: 403, description: 'Not your booking' })
+  @ApiResponse({ status: 404, description: 'Booking not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string, @GetUser('id') userId: string) {
+    return this.bookingsService.findOneForUser(id, userId);
   }
 }

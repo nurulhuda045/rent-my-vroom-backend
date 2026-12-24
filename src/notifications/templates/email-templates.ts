@@ -15,11 +15,14 @@ function greeting(firstName: string | null | undefined): string {
 }
 
 function footer(): string {
-  return `<p style="margin-top:24px;color:#666;">Best regards,<br>The RentMyVroom Team</p>`;
+  return `<p style="margin-top:24px;color:#666;">Best regards,<br>The Routrip Team</p>`;
 }
 
-export function renderOtpEmail(otp: string, expiryMinutes: number): { subject: string; html: string } {
-  const subject = 'Your RentMyVroom verification code';
+export function renderOtpEmail(
+  otp: string,
+  expiryMinutes: number,
+): { subject: string; html: string } {
+  const subject = 'Your Routrip verification code';
   const html = `
     <p>Hello,</p>
     <p>Your verification code is <strong>${escapeHtml(otp)}</strong>.</p>
@@ -37,7 +40,7 @@ export function renderLicenseApproved(firstName: string | null | undefined): {
   const subject = 'Your Driving License Has Been Approved!';
   const html = `
       <h1>Congratulations, ${greeting(firstName)}!</h1>
-      <p>Your driving license has been approved. You can now start booking vehicles on RentMyVroom.</p>
+      <p>Your driving license has been approved. You can now start booking vehicles on Routrip.</p>
       <p>Happy renting!</p>
       ${footer()}
     `;

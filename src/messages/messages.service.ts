@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-} from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { CreateMessageDto } from "./dto/messages.dto";
+  BadRequestException,
+} from '@nestjs/common';
+import { ERROR_MESSAGES } from '../common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateMessageDto } from './dto/messages.dto';
 
 @Injectable()
 export class MessagesService {
@@ -17,19 +19,21 @@ export class MessagesService {
     });
 
     if (!booking) {
-      throw new NotFoundException("Booking not found");
+      throw new NotFoundException('Booking not found');
     }
 
     // Verify sender is part of the booking
     if (booking.renterId !== senderId && booking.merchantId !== senderId) {
-      throw new ForbiddenException(
-        "You can only send messages for your own bookings",
-      );
+      throw new ForbiddenException('You can only send messages for your own bookings');
     }
 
     // Determine receiver
-    const receiverId =
-      booking.renterId === senderId ? booking.merchantId : booking.renterId;
+    const receiverId = booking.renterId === senderId ? booking.merchantId : booking.renterId;
+
+    // Walk-in (offline) bookings may have no app user on the renter side.
+    if (!receiverId) {
+      throw new BadRequestException(ERROR_MESSAGES.MESSAGE_NO_RECIPIENT);
+    }
 
     const message = await this.prisma.message.create({
       data: {
@@ -66,13 +70,11 @@ export class MessagesService {
     });
 
     if (!booking) {
-      throw new NotFoundException("Booking not found");
+      throw new NotFoundException('Booking not found');
     }
 
     if (booking.renterId !== userId && booking.merchantId !== userId) {
-      throw new ForbiddenException(
-        "You can only view messages for your own bookings",
-      );
+      throw new ForbiddenException('You can only view messages for your own bookings');
     }
 
     const messages = await this.prisma.message.findMany({
@@ -86,7 +88,7 @@ export class MessagesService {
           },
         },
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: { createdAt: 'asc' },
     });
 
     // Mark messages as read for the current user

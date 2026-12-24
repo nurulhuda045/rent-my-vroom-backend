@@ -1,7 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { LicenseStatus, Role } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
+import { makeUploadsService } from '../test-utils/uploads';
 
 describe('UsersService.uploadLicense', () => {
   it('stores Cloudflare R2 public url based on uploaded key', async () => {
@@ -19,15 +20,10 @@ describe('UsersService.uploadLicense', () => {
       notifyLicenseRejected: jest.fn(),
     } as any;
 
-    const uploadsService = {
-      buildPublicUrl: jest.fn().mockReturnValue(`https://cdn.example.com/license/${userId}/doc.jpg`),
-    } as any;
-
-    const service = new UsersService(prisma, messagingService, uploadsService);
+    const service = new UsersService(prisma, messagingService, makeUploadsService());
 
     await service.uploadLicense(userId, { licenseKey: `license/${userId}/doc.jpg` });
 
-    expect(uploadsService.buildPublicUrl).toHaveBeenCalledWith(`license/${userId}/doc.jpg`);
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -78,7 +74,11 @@ describe('UsersService.updateProfile', () => {
 
     const prisma = {
       user: {
-        update: jest.fn().mockResolvedValue({ id: userId, licenseStatus: LicenseStatus.APPROVED, registrationStep: 'KYC_APPROVED' }),
+        update: jest.fn().mockResolvedValue({
+          id: userId,
+          licenseStatus: LicenseStatus.APPROVED,
+          registrationStep: 'KYC_APPROVED',
+        }),
       },
     } as any;
 
@@ -106,5 +106,62 @@ describe('UsersService.updateProfile', () => {
       }),
     );
     expect(result).toEqual(expect.objectContaining({ id: userId }));
+  });
+});
+
+describe('UsersService.deleteAccount', () => {
+  const makePrisma = (role: Role, activeBookings: number) => {
+    const prisma: any = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'u1', role, phone: '+919800000000' }),
+        delete: jest.fn().mockReturnValue('delete-user'),
+      },
+      booking: { count: jest.fn().mockResolvedValue(activeBookings) },
+      oTP: { deleteMany: jest.fn().mockReturnValue('delete-otps') },
+      $transaction: jest.fn().mockResolvedValue([]),
+    };
+    return prisma;
+  };
+
+  it('deletes a renter with no active bookings', async () => {
+    const prisma = makePrisma(Role.RENTER, 0);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.deleteAccount('u1')).resolves.toEqual({
+      message: 'Your account has been deleted',
+    });
+    expect(prisma.$transaction).toHaveBeenCalledWith(['delete-otps', 'delete-user']);
+  });
+
+  it('refuses while the renter has a pending or accepted booking', async () => {
+    const prisma = makePrisma(Role.RENTER, 1);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.deleteAccount('u1')).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses merchant self-deletion', async () => {
+    const prisma = makePrisma(Role.MERCHANT, 0);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.deleteAccount('u1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('UsersService.uploadLicense ownership', () => {
+  it("rejects another user's upload key", async () => {
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'me', role: Role.RENTER }),
+        update: jest.fn(),
+      },
+    } as any;
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(
+      service.uploadLicense('me', { licenseKey: 'license/someone-else/doc.jpg' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });

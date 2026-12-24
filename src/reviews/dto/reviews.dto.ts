@@ -1,4 +1,4 @@
-import { IsInt, IsString, IsOptional, Min, Max, IsUUID } from 'class-validator';
+import { IsInt, IsString, IsOptional, Min, Max, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateReviewDto {
@@ -18,5 +18,6 @@ export class CreateReviewDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   comment?: string;
 }

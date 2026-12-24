@@ -1,4 +1,15 @@
-import { IsString, IsEnum, IsOptional, IsIn, IsNumber, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsEnum,
+  IsOptional,
+  IsIn,
+  IsNumber,
+  Min,
+  Max,
+  MaxLength,
+  IsEmail,
+  Matches,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { LicenseStatus } from '../../generated/prisma/client';
@@ -20,54 +31,73 @@ export class ApproveLicenseDto {
 }
 
 export class UpdateProfileDto {
+  // NOTE: phone is intentionally not editable here — it is the login identity
+  // and can only change through an OTP-verified flow.
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiProperty({ required: false, example: '27AAPFU0939F1ZV', description: 'GSTIN (merchants)' })
+  @IsOptional()
+  @Matches(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, {
+    message: 'gstNumber must be a valid 15-character GSTIN',
+  })
+  gstNumber?: string;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   firstName?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   lastName?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  phone?: string;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsString()
+  @MaxLength(200)
   businessName?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   addressLine1?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   addressLine2?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   city?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   state?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   postalCode?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   country?: string;
 
   @ApiProperty({ required: false, example: 40.7128 })

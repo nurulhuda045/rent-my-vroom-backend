@@ -58,6 +58,11 @@ export type Vehicle = Prisma.VehicleModel
  */
 export type Booking = Prisma.BookingModel
 /**
+ * Model Payment
+ * 
+ */
+export type Payment = Prisma.PaymentModel
+/**
  * Model Message
  * 
  */
@@ -82,3 +87,8 @@ export type SystemConfig = Prisma.SystemConfigModel
  * 
  */
 export type KYC = Prisma.KYCModel
+/**
+ * Model Invoice
+ * 
+ */
+export type Invoice = Prisma.InvoiceModel

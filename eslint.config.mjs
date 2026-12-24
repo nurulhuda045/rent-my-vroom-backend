@@ -38,7 +38,7 @@ export default [
     },
   },
   {
-    files: ['**/*.spec.ts', '**/*.test.ts'],
+    files: ['**/*.spec.ts', '**/*.test.ts', '**/*.e2e-spec.ts'],
     languageOptions: {
       globals: {
         describe: 'readonly',

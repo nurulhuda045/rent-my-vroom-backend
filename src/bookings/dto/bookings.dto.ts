@@ -8,6 +8,7 @@ import {
   IsBoolean,
   IsEmail,
   Min,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { BookingSource, PaymentMethod } from '../../generated/prisma/client';
@@ -28,7 +29,22 @@ export class CreateBookingDto {
   @ApiProperty({ example: 'Need the car for a weekend trip', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   renterNotes?: string;
+}
+
+export class BookingQuoteQueryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  vehicleId: string;
+
+  @ApiProperty({ example: '2027-01-10T10:00:00Z' })
+  @IsDateString()
+  startDate: string;
+
+  @ApiProperty({ example: '2027-01-12T10:00:00Z' })
+  @IsDateString()
+  endDate: string;
 }
 
 export class UpdateBookingStatusDto {

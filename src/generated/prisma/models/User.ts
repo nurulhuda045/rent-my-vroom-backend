@@ -49,6 +49,7 @@ export type UserMinAggregateOutputType = {
   licenseStatus: $Enums.LicenseStatus | null
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -74,6 +75,7 @@ export type UserMaxAggregateOutputType = {
   licenseStatus: $Enums.LicenseStatus | null
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -99,6 +101,7 @@ export type UserCountAggregateOutputType = {
   licenseStatus: number
   licenseApprovedAt: number
   businessName: number
+  gstNumber: number
   addressLine1: number
   addressLine2: number
   city: number
@@ -136,6 +139,7 @@ export type UserMinAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -161,6 +165,7 @@ export type UserMaxAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -186,6 +191,7 @@ export type UserCountAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -298,6 +304,7 @@ export type UserGroupByOutputType = {
   licenseStatus: $Enums.LicenseStatus
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -346,6 +353,7 @@ export type UserWhereInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableFilter<"User"> | string | null
   city?: Prisma.StringNullableFilter<"User"> | string | null
@@ -364,6 +372,7 @@ export type UserWhereInput = {
   reviews?: Prisma.ReviewListRelationFilter
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   kyc?: Prisma.XOR<Prisma.KYCNullableScalarRelationFilter, Prisma.KYCWhereInput> | null
+  payments?: Prisma.PaymentListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -379,6 +388,7 @@ export type UserOrderByWithRelationInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   businessName?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -397,6 +407,7 @@ export type UserOrderByWithRelationInput = {
   reviews?: Prisma.ReviewOrderByRelationAggregateInput
   refreshTokens?: Prisma.RefreshTokenOrderByRelationAggregateInput
   kyc?: Prisma.KYCOrderByWithRelationInput
+  payments?: Prisma.PaymentOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -415,6 +426,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   licenseStatus?: Prisma.EnumLicenseStatusFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableFilter<"User"> | string | null
   city?: Prisma.StringNullableFilter<"User"> | string | null
@@ -433,6 +445,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   reviews?: Prisma.ReviewListRelationFilter
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   kyc?: Prisma.XOR<Prisma.KYCNullableScalarRelationFilter, Prisma.KYCWhereInput> | null
+  payments?: Prisma.PaymentListRelationFilter
 }, "id" | "email" | "phone">
 
 export type UserOrderByWithAggregationInput = {
@@ -448,6 +461,7 @@ export type UserOrderByWithAggregationInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   businessName?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -481,6 +495,7 @@ export type UserScalarWhereWithAggregatesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusWithAggregatesFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   city?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -506,6 +521,7 @@ export type UserCreateInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -524,6 +540,7 @@ export type UserCreateInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -539,6 +556,7 @@ export type UserUncheckedCreateInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -557,6 +575,7 @@ export type UserUncheckedCreateInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -572,6 +591,7 @@ export type UserUpdateInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -590,6 +610,7 @@ export type UserUpdateInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -605,6 +626,7 @@ export type UserUncheckedUpdateInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -623,6 +645,7 @@ export type UserUncheckedUpdateInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -638,6 +661,7 @@ export type UserCreateManyInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -663,6 +687,7 @@ export type UserUpdateManyMutationInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -688,6 +713,7 @@ export type UserUncheckedUpdateManyInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -713,6 +739,7 @@ export type UserCountOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -743,6 +770,7 @@ export type UserMaxOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -768,6 +796,7 @@ export type UserMinOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -893,6 +922,22 @@ export type UserUpdateOneRequiredWithoutBookingsAsMerchantNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBookingsAsMerchantInput, Prisma.UserUpdateWithoutBookingsAsMerchantInput>, Prisma.UserUncheckedUpdateWithoutBookingsAsMerchantInput>
 }
 
+export type UserCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.UserUpsertWithoutPaymentsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPaymentsInput, Prisma.UserUpdateWithoutPaymentsInput>, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type UserCreateNestedOneWithoutSentMessagesInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutSentMessagesInput, Prisma.UserUncheckedCreateWithoutSentMessagesInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutSentMessagesInput
@@ -962,6 +1007,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -979,6 +1025,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -994,6 +1041,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1011,6 +1059,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1042,6 +1091,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1059,6 +1109,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1074,6 +1125,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1091,6 +1143,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVehiclesInput = {
@@ -1106,6 +1159,7 @@ export type UserCreateWithoutVehiclesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1123,6 +1177,7 @@ export type UserCreateWithoutVehiclesInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVehiclesInput = {
@@ -1138,6 +1193,7 @@ export type UserUncheckedCreateWithoutVehiclesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1155,6 +1211,7 @@ export type UserUncheckedCreateWithoutVehiclesInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVehiclesInput = {
@@ -1186,6 +1243,7 @@ export type UserUpdateWithoutVehiclesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1203,6 +1261,7 @@ export type UserUpdateWithoutVehiclesInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVehiclesInput = {
@@ -1218,6 +1277,7 @@ export type UserUncheckedUpdateWithoutVehiclesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1235,6 +1295,7 @@ export type UserUncheckedUpdateWithoutVehiclesInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBookingsAsRenterInput = {
@@ -1250,6 +1311,7 @@ export type UserCreateWithoutBookingsAsRenterInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1267,6 +1329,7 @@ export type UserCreateWithoutBookingsAsRenterInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
@@ -1282,6 +1345,7 @@ export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1299,6 +1363,7 @@ export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBookingsAsRenterInput = {
@@ -1319,6 +1384,7 @@ export type UserCreateWithoutBookingsAsMerchantInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1336,6 +1402,7 @@ export type UserCreateWithoutBookingsAsMerchantInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
@@ -1351,6 +1418,7 @@ export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1368,6 +1436,7 @@ export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBookingsAsMerchantInput = {
@@ -1399,6 +1468,7 @@ export type UserUpdateWithoutBookingsAsRenterInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1416,6 +1486,7 @@ export type UserUpdateWithoutBookingsAsRenterInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
@@ -1431,6 +1502,7 @@ export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1448,6 +1520,7 @@ export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutBookingsAsMerchantInput = {
@@ -1474,6 +1547,7 @@ export type UserUpdateWithoutBookingsAsMerchantInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1491,6 +1565,7 @@ export type UserUpdateWithoutBookingsAsMerchantInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
@@ -1506,6 +1581,7 @@ export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1518,6 +1594,159 @@ export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vehicles?: Prisma.VehicleUncheckedUpdateManyWithoutMerchantNestedInput
   bookingsAsRenter?: Prisma.BookingUncheckedUpdateManyWithoutRenterNestedInput
+  sentMessages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPaymentsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleUncheckedCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingUncheckedCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+}
+
+export type UserUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPaymentsInput, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPaymentsInput, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type UserUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUpdateManyWithoutMerchantNestedInput
+  sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUncheckedUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUncheckedUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedUpdateManyWithoutMerchantNestedInput
   sentMessages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
@@ -1538,6 +1767,7 @@ export type UserCreateWithoutSentMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1555,6 +1785,7 @@ export type UserCreateWithoutSentMessagesInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSentMessagesInput = {
@@ -1570,6 +1801,7 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1587,6 +1819,7 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSentMessagesInput = {
@@ -1607,6 +1840,7 @@ export type UserCreateWithoutReceivedMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1624,6 +1858,7 @@ export type UserCreateWithoutReceivedMessagesInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReceivedMessagesInput = {
@@ -1639,6 +1874,7 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1656,6 +1892,7 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReceivedMessagesInput = {
@@ -1687,6 +1924,7 @@ export type UserUpdateWithoutSentMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1704,6 +1942,7 @@ export type UserUpdateWithoutSentMessagesInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentMessagesInput = {
@@ -1719,6 +1958,7 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1736,6 +1976,7 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutReceivedMessagesInput = {
@@ -1762,6 +2003,7 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1779,6 +2021,7 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
@@ -1794,6 +2037,7 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1811,6 +2055,7 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReviewsInput = {
@@ -1826,6 +2071,7 @@ export type UserCreateWithoutReviewsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1843,6 +2089,7 @@ export type UserCreateWithoutReviewsInput = {
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReviewsInput = {
@@ -1858,6 +2105,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1875,6 +2123,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReviewsInput = {
@@ -1906,6 +2155,7 @@ export type UserUpdateWithoutReviewsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1923,6 +2173,7 @@ export type UserUpdateWithoutReviewsInput = {
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewsInput = {
@@ -1938,6 +2189,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1955,6 +2207,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutKycInput = {
@@ -1970,6 +2223,7 @@ export type UserCreateWithoutKycInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1987,6 +2241,7 @@ export type UserCreateWithoutKycInput = {
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutKycInput = {
@@ -2002,6 +2257,7 @@ export type UserUncheckedCreateWithoutKycInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -2019,6 +2275,7 @@ export type UserUncheckedCreateWithoutKycInput = {
   receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutKycInput = {
@@ -2050,6 +2307,7 @@ export type UserUpdateWithoutKycInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2067,6 +2325,7 @@ export type UserUpdateWithoutKycInput = {
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutKycInput = {
@@ -2082,6 +2341,7 @@ export type UserUncheckedUpdateWithoutKycInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2099,6 +2359,7 @@ export type UserUncheckedUpdateWithoutKycInput = {
   receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -2114,6 +2375,7 @@ export type UserCountOutputType = {
   receivedMessages: number
   reviews: number
   refreshTokens: number
+  payments: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2124,6 +2386,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   receivedMessages?: boolean | UserCountOutputTypeCountReceivedMessagesArgs
   reviews?: boolean | UserCountOutputTypeCountReviewsArgs
   refreshTokens?: boolean | UserCountOutputTypeCountRefreshTokensArgs
+  payments?: boolean | UserCountOutputTypeCountPaymentsArgs
 }
 
 /**
@@ -2185,6 +2448,13 @@ export type UserCountOutputTypeCountRefreshTokensArgs<ExtArgs extends runtime.Ty
   where?: Prisma.RefreshTokenWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2199,6 +2469,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2217,6 +2488,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   kyc?: boolean | Prisma.User$kycArgs<ExtArgs>
+  payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2233,6 +2505,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2258,6 +2531,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2283,6 +2557,7 @@ export type UserSelectScalar = {
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2295,7 +2570,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "firstName" | "lastName" | "phone" | "role" | "phoneVerified" | "registrationStep" | "licenseUrl" | "licenseStatus" | "licenseApprovedAt" | "businessName" | "addressLine1" | "addressLine2" | "city" | "state" | "postalCode" | "country" | "latitude" | "longitude" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "firstName" | "lastName" | "phone" | "role" | "phoneVerified" | "registrationStep" | "licenseUrl" | "licenseStatus" | "licenseApprovedAt" | "businessName" | "gstNumber" | "addressLine1" | "addressLine2" | "city" | "state" | "postalCode" | "country" | "latitude" | "longitude" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vehicles?: boolean | Prisma.User$vehiclesArgs<ExtArgs>
   bookingsAsRenter?: boolean | Prisma.User$bookingsAsRenterArgs<ExtArgs>
@@ -2305,6 +2580,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   kyc?: boolean | Prisma.User$kycArgs<ExtArgs>
+  payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2321,6 +2597,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     reviews: Prisma.$ReviewPayload<ExtArgs>[]
     refreshTokens: Prisma.$RefreshTokenPayload<ExtArgs>[]
     kyc: Prisma.$KYCPayload<ExtArgs> | null
+    payments: Prisma.$PaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2335,6 +2612,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     licenseStatus: $Enums.LicenseStatus
     licenseApprovedAt: Date | null
     businessName: string | null
+    gstNumber: string | null
     addressLine1: string | null
     addressLine2: string | null
     city: string | null
@@ -2747,6 +3025,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   reviews<T extends Prisma.User$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   refreshTokens<T extends Prisma.User$refreshTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refreshTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefreshTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   kyc<T extends Prisma.User$kycArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$kycArgs<ExtArgs>>): Prisma.Prisma__KYCClient<runtime.Types.Result.GetResult<Prisma.$KYCPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  payments<T extends Prisma.User$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2788,6 +3067,7 @@ export interface UserFieldRefs {
   readonly licenseStatus: Prisma.FieldRef<"User", 'LicenseStatus'>
   readonly licenseApprovedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly businessName: Prisma.FieldRef<"User", 'String'>
+  readonly gstNumber: Prisma.FieldRef<"User", 'String'>
   readonly addressLine1: Prisma.FieldRef<"User", 'String'>
   readonly addressLine2: Prisma.FieldRef<"User", 'String'>
   readonly city: Prisma.FieldRef<"User", 'String'>
@@ -3370,6 +3650,30 @@ export type User$kycArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs =
    */
   include?: Prisma.KYCInclude<ExtArgs> | null
   where?: Prisma.KYCWhereInput
+}
+
+/**
+ * User.payments
+ */
+export type User$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Payment
+   */
+  select?: Prisma.PaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Payment
+   */
+  omit?: Prisma.PaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentInclude<ExtArgs> | null
+  where?: Prisma.PaymentWhereInput
+  orderBy?: Prisma.PaymentOrderByWithRelationInput | Prisma.PaymentOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentScalarFieldEnum | Prisma.PaymentScalarFieldEnum[]
 }
 
 /**

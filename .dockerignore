@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.git
+.agent
+.agents
+.cursor
+debug_output.txt
+*.log
