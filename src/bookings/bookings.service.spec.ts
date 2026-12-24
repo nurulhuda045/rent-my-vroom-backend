@@ -582,3 +582,28 @@ describe('BookingsService.create against closed listings', () => {
     expect(prisma.booking.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BookingsService.createOffline against a closing account', () => {
+  it('re-checks the merchant account under the vehicle lock', async () => {
+    const { service, prisma } = makeService();
+    const merchantId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, merchantId));
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.vehicle.count.mockResolvedValue(0);
+
+    await expect(
+      service.createOffline(merchantId, {
+        vehicleId,
+        startDate: inDays(2),
+        endDate: inDays(3),
+        offlineCustomerName: 'Walk In',
+        offlineCustomerPhone: '+919877777777',
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.vehicle.count).toHaveBeenCalledWith({
+      where: { id: vehicleId, merchantId, merchant: { deletedAt: null } },
+    });
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+});

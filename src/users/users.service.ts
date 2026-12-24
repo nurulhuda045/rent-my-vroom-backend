@@ -11,7 +11,6 @@ import {
   BookingPaymentStatus,
   BookingStatus,
   LicenseStatus,
-  PaymentStatus,
   Role,
 } from '../generated/prisma/client';
 import { FileType } from '../uploads/dto/uploads.dto';
@@ -158,8 +157,9 @@ export class UsersService {
    *
    * - Refused while a booking the merchant can see is PENDING or ACCEPTED
    *   (reject, complete or cancel it first), or while a refund is in flight.
-   * - Unpaid requests (the merchant never saw them) are cancelled; a payment
-   *   that lands afterwards is refunded automatically.
+   * - Unpaid requests (the merchant never saw them) are cancelled. Their open
+   *   payment orders stay open, so a checkout finishing afterwards is still
+   *   verified and then refunded automatically.
    * - Phone and email are freed, so the same number can sign up again as a
    *   new account. Sessions, KYC, sign-in codes and the merchant's own chat
    *   messages are removed.
@@ -199,10 +199,9 @@ export class UsersService {
             cancellationReason: 'Merchant closed their account',
           },
         });
-        await tx.payment.updateMany({
-          where: { bookingId: { in: releasedIds }, status: PaymentStatus.CREATED },
-          data: { status: PaymentStatus.CANCELLED },
-        });
+        // Open payment orders are left open on purpose: a renter may be in
+        // the middle of checkout. If that payment completes, verifyPayment
+        // finds the booking closed and refunds it.
       }
 
       const blocking = await tx.booking.count({

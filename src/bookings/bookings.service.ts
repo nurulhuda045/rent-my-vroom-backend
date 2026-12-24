@@ -696,6 +696,15 @@ export class BookingsService {
     const status = createAsCompleted ? BookingStatus.COMPLETED : BookingStatus.ACCEPTED;
 
     const booking = await this.withVehicleLock(dto.vehicleId, async (tx) => {
+      // Re-check under the lock: the merchant may have closed their account
+      // (which takes the same lock) while this request was in flight.
+      const stillOwned = await tx.vehicle.count({
+        where: { id: dto.vehicleId, merchantId, merchant: { deletedAt: null } },
+      });
+      if (stillOwned === 0) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
+      }
+
       // Offline bookings share inventory with online bookings. A back-dated
       // COMPLETED entry does not block future dates (it's already finished).
       if (!createAsCompleted) {

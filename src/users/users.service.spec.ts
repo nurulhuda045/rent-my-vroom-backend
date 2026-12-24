@@ -198,6 +198,8 @@ describe('UsersService.deleteAccount (merchant)', () => {
         where: { id: { in: ['unpaid-1'] }, status: BookingStatus.PENDING },
       }),
     );
+    // A checkout in progress must stay verifiable (and then refunded).
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
     expect(tx.vehicle.deleteMany).toHaveBeenCalledWith({
       where: { merchantId: 'm1', bookings: { none: {} } },
     });

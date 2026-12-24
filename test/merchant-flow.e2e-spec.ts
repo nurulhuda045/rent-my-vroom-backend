@@ -297,6 +297,10 @@ describeE2E('Merchant flow (e2e)', () => {
         .set(auth(renterToken))
         .send({ vehicleId, startDate: at(40), endDate: at(41) })
         .expect(201);
+      const openOrder = await http
+        .post(`/payments/bookings/${unpaid.body.id}/order`)
+        .set(auth(renterToken))
+        .expect(200);
 
       await http.delete('/users/me').set(auth(merchantToken)).expect(200);
 
@@ -309,6 +313,17 @@ describeE2E('Merchant flow (e2e)', () => {
         .post(`/payments/bookings/${unpaid.body.id}/order`)
         .set(auth(renterToken))
         .expect(409);
+
+      // A checkout that was already open when the account closed still
+      // completes verification, and the money goes back.
+      const lateVerify = await http
+        .post(`/payments/${openOrder.body.paymentId}/verify`)
+        .set(auth(renterToken))
+        .send({ providerPaymentId: 'mock_late', signature: 'mock_success' })
+        .expect(409);
+      expect(lateVerify.body).toBeDefined();
+      const late = await prisma.payment.findUnique({ where: { id: openOrder.body.paymentId } });
+      expect(late.status).toBe('REFUNDED');
 
       // Personal details erased, row kept.
       const me = await prisma.user.findUnique({ where: { id: merchantId } });
