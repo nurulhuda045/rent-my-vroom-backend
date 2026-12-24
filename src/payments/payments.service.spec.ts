@@ -129,6 +129,10 @@ describe('PaymentsService.verifyPayment', () => {
       status: BookingStatus.PENDING,
       paymentStatus: BookingPaymentStatus.UNPAID,
     });
+    expect(bookingUpdate.where.OR).toEqual([
+      { paymentDueAt: null },
+      { paymentDueAt: { gt: expect.any(Date) } },
+    ]);
     expect(bookingUpdate.data.paymentStatus).toBe(BookingPaymentStatus.PAID);
     expect(bookingUpdate.data.responseDeadline).toBeInstanceOf(Date);
     expect(messaging.notifyNewBookingMerchant).toHaveBeenCalled();
@@ -181,8 +185,11 @@ describe('PaymentsService.verifyPayment', () => {
       status: PaymentStatus.SUCCEEDED,
     });
 
+    const { invoices } = service as any;
     await service.verifyPayment('p1', 'r1', { providerPaymentId: 'x', signature: 'y' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+    // A retry re-attempts the (idempotent) invoice in case it failed before.
+    expect(invoices.issueForBooking).toHaveBeenCalledWith('b1');
   });
 });
 

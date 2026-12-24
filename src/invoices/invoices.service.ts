@@ -122,13 +122,17 @@ export class InvoicesService {
   async getForBooking(bookingId: string, userId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      select: { renterId: true, merchantId: true, invoices: true },
+      select: { renterId: true, merchantId: true, paymentStatus: true, invoices: true },
     });
     if (!booking) throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
     if (booking.renterId !== userId && booking.merchantId !== userId) {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
     }
-    const invoice = booking.invoices[0];
+    let invoice = booking.invoices[0];
+    if (!invoice && booking.paymentStatus === BookingPaymentStatus.PAID) {
+      // Recovery: the booking is paid but issuing failed at payment time.
+      invoice = await this.issueForBooking(bookingId);
+    }
     if (!invoice) throw new NotFoundException(ERROR_MESSAGES.INVOICE_NOT_FOUND);
     return this.toResponse(invoice);
   }
@@ -145,7 +149,12 @@ export class InvoicesService {
   async merchantStatement(merchantId: string, from?: string, to?: string) {
     const now = new Date();
     const fromDate = from ? new Date(from) : new Date(now.getFullYear(), now.getMonth(), 1);
-    const toDate = to ? new Date(to) : now;
+    // A date-only `to` (YYYY-MM-DD) includes that whole day.
+    const toDate = to
+      ? /^\d{4}-\d{2}-\d{2}$/.test(to)
+        ? new Date(new Date(to).getTime() + 24 * 60 * 60 * 1000 - 1)
+        : new Date(to)
+      : now;
 
     const bookings = await this.prisma.booking.findMany({
       where: {

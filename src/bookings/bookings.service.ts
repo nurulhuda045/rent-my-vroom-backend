@@ -507,13 +507,23 @@ export class BookingsService {
       },
     );
 
-    if (isUnpaid) {
-      await this.paymentsService.cancelOpenOrders(bookingId);
-      return updated;
-    }
+    // Decide from the state at cancellation time, not the earlier read: a
+    // payment may have completed in between.
+    const paidWhenCancelled = updated.paymentStatus === BookingPaymentStatus.PAID;
+    await this.paymentsService.cancelOpenOrders(bookingId);
+    // No-op when nothing succeeded; refunds a payment that slipped in.
+    await this.paymentsService.refundBooking(bookingId, 'Cancelled by renter');
 
-    if (booking.paymentStatus === BookingPaymentStatus.PAID) {
-      await this.paymentsService.refundBooking(bookingId, 'Cancelled by renter');
+    if (isUnpaid && !paidWhenCancelled) {
+      // The merchant never saw this request.
+      return this.prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          vehicle: true,
+          renter: { select: BOOKING_RENTER_FIELDS },
+          merchant: { select: BOOKING_MERCHANT_FIELDS },
+        },
+      });
     }
 
     await this.messagingService.notifyBookingCancelledMerchant(

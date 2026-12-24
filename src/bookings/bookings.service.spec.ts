@@ -296,6 +296,32 @@ describe('BookingsService.cancelBooking', () => {
     expect(messagingService.notifyBookingCancelledMerchant).not.toHaveBeenCalled();
   });
 
+  it('refunds a payment that completed between the read and the cancellation', async () => {
+    const { service, prisma, paymentsService, messagingService } = makeService();
+    const bookingId = randomUUID();
+    const renterId = randomUUID();
+    const stale = {
+      id: bookingId,
+      renterId,
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.UNPAID,
+      startDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      merchant: { email: 'm@test.com' },
+    };
+    prisma.booking.findUnique
+      .mockResolvedValueOnce(stale)
+      .mockResolvedValue({
+        ...stale,
+        status: BookingStatus.CANCELLED,
+        paymentStatus: BookingPaymentStatus.PAID,
+      });
+
+    await service.cancelBooking(bookingId, renterId);
+
+    expect(paymentsService.refundBooking).toHaveBeenCalledWith(bookingId, 'Cancelled by renter');
+    expect(messagingService.notifyBookingCancelledMerchant).toHaveBeenCalled();
+  });
+
   it('refunds a paid booking that the renter cancels', async () => {
     const { service, prisma, paymentsService } = makeService();
     const bookingId = randomUUID();

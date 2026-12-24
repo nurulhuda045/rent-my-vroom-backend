@@ -130,6 +130,8 @@ export class PaymentsService {
     }
 
     if (payment.status === PaymentStatus.SUCCEEDED) {
+      // A retry is also the recovery path if the invoice failed last time.
+      await this.issueInvoiceSafely(payment.bookingId);
       return this.paymentResult(paymentId);
     }
     if (payment.status !== PaymentStatus.CREATED) {
@@ -173,6 +175,8 @@ export class PaymentsService {
           id: payment.bookingId,
           status: BookingStatus.PENDING,
           paymentStatus: BookingPaymentStatus.UNPAID,
+          // A payment that lands after the window is treated as late and refunded.
+          OR: [{ paymentDueAt: null }, { paymentDueAt: { gt: now } }],
         },
         data: {
           paymentStatus: BookingPaymentStatus.PAID,
@@ -196,12 +200,7 @@ export class PaymentsService {
       throw new ConflictException(ERROR_MESSAGES.PAYMENT_BOOKING_CLOSED);
     }
 
-    try {
-      await this.invoices.issueForBooking(payment.bookingId);
-    } catch (error) {
-      // The payment stands; the invoice can be re-issued (issueForBooking is idempotent).
-      this.logger.error(`Failed to issue invoice for booking ${payment.bookingId}`, error);
-    }
+    await this.issueInvoiceSafely(payment.bookingId);
     await this.notifyMerchantOfPaidBooking(payment.bookingId);
     return this.paymentResult(paymentId);
   }
@@ -303,6 +302,19 @@ export class PaymentsService {
       (booking.paymentDueAt && booking.paymentDueAt <= new Date())
     ) {
       throw new ConflictException(ERROR_MESSAGES.PAYMENT_BOOKING_CLOSED);
+    }
+  }
+
+  /**
+   * Issue the invoice without failing the payment. issueForBooking is
+   * idempotent; a missed invoice is also issued on demand by
+   * GET /invoices/bookings/:id and on a verify retry.
+   */
+  private async issueInvoiceSafely(bookingId: string) {
+    try {
+      await this.invoices.issueForBooking(bookingId);
+    } catch (error) {
+      this.logger.error(`Failed to issue invoice for booking ${bookingId}`, error);
     }
   }
 
