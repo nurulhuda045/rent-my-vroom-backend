@@ -269,9 +269,9 @@ describeE2E('Renter flow (e2e)', () => {
         { name: 'SGST', ratePercent: 9, amount: 76.27 },
       ],
     });
-    // 15% platform fee on the taxable value comes out of the merchant's side.
-    expect(Number(created.body.commissionAmount)).toBe(127.12);
-    expect(Number(created.body.merchantPayout)).toBe(872.88);
+    // 15% platform fee on the full amount comes out of the merchant's side.
+    expect(Number(created.body.commissionAmount)).toBe(150);
+    expect(Number(created.body.merchantPayout)).toBe(850);
 
     // No invoice before payment.
     await http.get(`/invoices/bookings/${created.body.id}`).set(auth(renterToken)).expect(404);
@@ -371,8 +371,8 @@ describeE2E('Renter flow (e2e)', () => {
     expect(res.body.totals).toMatchObject({
       bookings: 1,
       total: 1000,
-      commissionAmount: 127.12,
-      merchantPayout: 872.88,
+      commissionAmount: 150,
+      merchantPayout: 850,
     });
     await http.get('/invoices/merchant/statement').set(auth(renterToken)).expect(403);
   });

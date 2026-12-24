@@ -35,7 +35,7 @@ export interface PriceBreakup {
 }
 
 export interface MerchantSettlement {
-  /** Fee base: the taxable value (baseAmount), not the tax collected. */
+  /** Fee base: the full tax-inclusive amount the renter pays (business decision, Dec 2026). */
   commissionRatePercent: number;
   commissionAmount: number;
   /** total − commission: what the merchant keeps (they remit their own tax). */
@@ -79,7 +79,7 @@ export function computeMerchantSettlement(
   commissionRatePercent: number,
 ): MerchantSettlement {
   const rate = commissionRatePercent > 0 ? commissionRatePercent : 0;
-  const commissionAmount = round2((breakup.baseAmount * rate) / 100);
+  const commissionAmount = round2((breakup.total * rate) / 100);
   return {
     commissionRatePercent: rate,
     commissionAmount,

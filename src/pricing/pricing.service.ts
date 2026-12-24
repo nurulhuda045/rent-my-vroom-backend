@@ -13,7 +13,7 @@ import {
  * and fall back to env vars, then to the defaults below.
  *
  * Defaults: 18% GST (confirmed by the business, Dec 2026), shown as
- * CGST 9% + SGST 9%; 15% platform fee on the merchant's taxable value.
+ * CGST 9% + SGST 9%; 15% platform fee on the full tax-inclusive booking amount.
  * The CGST/SGST split assumes intra-state supply — set BOOKING_TAX_SPLIT=IGST
  * where that doesn't hold. Have an accountant confirm before relying on it.
  */

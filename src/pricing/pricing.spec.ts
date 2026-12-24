@@ -31,12 +31,12 @@ describe('pricing maths', () => {
     expect(none).toMatchObject({ baseAmount: 100, taxAmount: 0, taxes: [] });
   });
 
-  it('takes 15% of the taxable value from the merchant, not from the renter', () => {
+  it('takes 15% of the full tax-inclusive amount from the merchant, not from the renter', () => {
     const b = computePriceBreakup(500, { taxRatePercent: 18, taxSplit: 'CGST_SGST' });
     expect(computeMerchantSettlement(b, 15)).toEqual({
       commissionRatePercent: 15,
-      commissionAmount: 63.56,
-      merchantPayout: 436.44,
+      commissionAmount: 75,
+      merchantPayout: 425,
     });
     expect(b.total).toBe(500); // renter still pays the listed price
   });

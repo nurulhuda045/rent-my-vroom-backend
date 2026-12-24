@@ -53,7 +53,8 @@ Reviews: `GET /reviews/merchant/:merchantId`.
 Listed prices are **tax-inclusive**: the renter pays exactly the merchant's
 price (`pricePerDay` × days, a part day counts as a day). It is shown split
 into base charge + taxes. The platform's 15% service fee is taken from the
-merchant's side and never added for the renter.
+merchant's side, calculated on the full amount the renter pays (₹500 booking →
+₹75 fee, ₹425 to the merchant), and never added for the renter.
 
 Quote before booking: `GET /bookings/quote?vehicleId=&startDate=&endDate=` →
 
