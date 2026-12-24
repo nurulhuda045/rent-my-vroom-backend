@@ -60,7 +60,8 @@ export const ModelName = {
   Review: 'Review',
   OTP: 'OTP',
   SystemConfig: 'SystemConfig',
-  KYC: 'KYC'
+  KYC: 'KYC',
+  Invoice: 'Invoice'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -92,6 +93,7 @@ export const UserScalarFieldEnum = {
   licenseStatus: 'licenseStatus',
   licenseApprovedAt: 'licenseApprovedAt',
   businessName: 'businessName',
+  gstNumber: 'gstNumber',
   addressLine1: 'addressLine1',
   addressLine2: 'addressLine2',
   city: 'city',
@@ -167,6 +169,13 @@ export const BookingScalarFieldEnum = {
   paymentStatus: 'paymentStatus',
   paymentDueAt: 'paymentDueAt',
   paidAt: 'paidAt',
+  baseAmount: 'baseAmount',
+  taxAmount: 'taxAmount',
+  taxRatePercent: 'taxRatePercent',
+  taxSplit: 'taxSplit',
+  commissionRatePercent: 'commissionRatePercent',
+  commissionAmount: 'commissionAmount',
+  merchantPayout: 'merchantPayout',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   acceptedAt: 'acceptedAt',
@@ -267,12 +276,42 @@ export const KYCScalarFieldEnum = {
 export type KYCScalarFieldEnum = (typeof KYCScalarFieldEnum)[keyof typeof KYCScalarFieldEnum]
 
 
+export const InvoiceScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  bookingId: 'bookingId',
+  status: 'status',
+  currency: 'currency',
+  baseAmount: 'baseAmount',
+  taxAmount: 'taxAmount',
+  totalAmount: 'totalAmount',
+  taxRatePercent: 'taxRatePercent',
+  taxLines: 'taxLines',
+  seller: 'seller',
+  buyer: 'buyer',
+  details: 'details',
+  issuedAt: 'issuedAt',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InvoiceScalarFieldEnum = (typeof InvoiceScalarFieldEnum)[keyof typeof InvoiceScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -289,4 +328,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

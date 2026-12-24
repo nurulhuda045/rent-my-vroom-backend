@@ -49,6 +49,7 @@ export type UserMinAggregateOutputType = {
   licenseStatus: $Enums.LicenseStatus | null
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -74,6 +75,7 @@ export type UserMaxAggregateOutputType = {
   licenseStatus: $Enums.LicenseStatus | null
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -99,6 +101,7 @@ export type UserCountAggregateOutputType = {
   licenseStatus: number
   licenseApprovedAt: number
   businessName: number
+  gstNumber: number
   addressLine1: number
   addressLine2: number
   city: number
@@ -136,6 +139,7 @@ export type UserMinAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -161,6 +165,7 @@ export type UserMaxAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -186,6 +191,7 @@ export type UserCountAggregateInputType = {
   licenseStatus?: true
   licenseApprovedAt?: true
   businessName?: true
+  gstNumber?: true
   addressLine1?: true
   addressLine2?: true
   city?: true
@@ -298,6 +304,7 @@ export type UserGroupByOutputType = {
   licenseStatus: $Enums.LicenseStatus
   licenseApprovedAt: Date | null
   businessName: string | null
+  gstNumber: string | null
   addressLine1: string | null
   addressLine2: string | null
   city: string | null
@@ -346,6 +353,7 @@ export type UserWhereInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableFilter<"User"> | string | null
   city?: Prisma.StringNullableFilter<"User"> | string | null
@@ -380,6 +388,7 @@ export type UserOrderByWithRelationInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   businessName?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -417,6 +426,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   licenseStatus?: Prisma.EnumLicenseStatusFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableFilter<"User"> | string | null
   city?: Prisma.StringNullableFilter<"User"> | string | null
@@ -451,6 +461,7 @@ export type UserOrderByWithAggregationInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   businessName?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -484,6 +495,7 @@ export type UserScalarWhereWithAggregatesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusWithAggregatesFilter<"User"> | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   businessName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  gstNumber?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   addressLine1?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   addressLine2?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   city?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -509,6 +521,7 @@ export type UserCreateInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -543,6 +556,7 @@ export type UserUncheckedCreateInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -577,6 +591,7 @@ export type UserUpdateInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -611,6 +626,7 @@ export type UserUncheckedUpdateInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -645,6 +661,7 @@ export type UserCreateManyInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -670,6 +687,7 @@ export type UserUpdateManyMutationInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -695,6 +713,7 @@ export type UserUncheckedUpdateManyInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -720,6 +739,7 @@ export type UserCountOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -750,6 +770,7 @@ export type UserMaxOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -775,6 +796,7 @@ export type UserMinOrderByAggregateInput = {
   licenseStatus?: Prisma.SortOrder
   licenseApprovedAt?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  gstNumber?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
   city?: Prisma.SortOrder
@@ -985,6 +1007,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1018,6 +1041,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1067,6 +1091,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1100,6 +1125,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1133,6 +1159,7 @@ export type UserCreateWithoutVehiclesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1166,6 +1193,7 @@ export type UserUncheckedCreateWithoutVehiclesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1215,6 +1243,7 @@ export type UserUpdateWithoutVehiclesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1248,6 +1277,7 @@ export type UserUncheckedUpdateWithoutVehiclesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1281,6 +1311,7 @@ export type UserCreateWithoutBookingsAsRenterInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1314,6 +1345,7 @@ export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1352,6 +1384,7 @@ export type UserCreateWithoutBookingsAsMerchantInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1385,6 +1418,7 @@ export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1434,6 +1468,7 @@ export type UserUpdateWithoutBookingsAsRenterInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1467,6 +1502,7 @@ export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1511,6 +1547,7 @@ export type UserUpdateWithoutBookingsAsMerchantInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1544,6 +1581,7 @@ export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1577,6 +1615,7 @@ export type UserCreateWithoutPaymentsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1610,6 +1649,7 @@ export type UserUncheckedCreateWithoutPaymentsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1659,6 +1699,7 @@ export type UserUpdateWithoutPaymentsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1692,6 +1733,7 @@ export type UserUncheckedUpdateWithoutPaymentsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1725,6 +1767,7 @@ export type UserCreateWithoutSentMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1758,6 +1801,7 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1796,6 +1840,7 @@ export type UserCreateWithoutReceivedMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1829,6 +1874,7 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -1878,6 +1924,7 @@ export type UserUpdateWithoutSentMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1911,6 +1958,7 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1955,6 +2003,7 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1988,6 +2037,7 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2021,6 +2071,7 @@ export type UserCreateWithoutReviewsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -2054,6 +2105,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -2103,6 +2155,7 @@ export type UserUpdateWithoutReviewsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2136,6 +2189,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2169,6 +2223,7 @@ export type UserCreateWithoutKycInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -2202,6 +2257,7 @@ export type UserUncheckedCreateWithoutKycInput = {
   licenseStatus?: $Enums.LicenseStatus
   licenseApprovedAt?: Date | string | null
   businessName?: string | null
+  gstNumber?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
   city?: string | null
@@ -2251,6 +2307,7 @@ export type UserUpdateWithoutKycInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2284,6 +2341,7 @@ export type UserUncheckedUpdateWithoutKycInput = {
   licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
   licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2411,6 +2469,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2446,6 +2505,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2471,6 +2531,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2496,6 +2557,7 @@ export type UserSelectScalar = {
   licenseStatus?: boolean
   licenseApprovedAt?: boolean
   businessName?: boolean
+  gstNumber?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
   city?: boolean
@@ -2508,7 +2570,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "firstName" | "lastName" | "phone" | "role" | "phoneVerified" | "registrationStep" | "licenseUrl" | "licenseStatus" | "licenseApprovedAt" | "businessName" | "addressLine1" | "addressLine2" | "city" | "state" | "postalCode" | "country" | "latitude" | "longitude" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "firstName" | "lastName" | "phone" | "role" | "phoneVerified" | "registrationStep" | "licenseUrl" | "licenseStatus" | "licenseApprovedAt" | "businessName" | "gstNumber" | "addressLine1" | "addressLine2" | "city" | "state" | "postalCode" | "country" | "latitude" | "longitude" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vehicles?: boolean | Prisma.User$vehiclesArgs<ExtArgs>
   bookingsAsRenter?: boolean | Prisma.User$bookingsAsRenterArgs<ExtArgs>
@@ -2550,6 +2612,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     licenseStatus: $Enums.LicenseStatus
     licenseApprovedAt: Date | null
     businessName: string | null
+    gstNumber: string | null
     addressLine1: string | null
     addressLine2: string | null
     city: string | null
@@ -3004,6 +3067,7 @@ export interface UserFieldRefs {
   readonly licenseStatus: Prisma.FieldRef<"User", 'LicenseStatus'>
   readonly licenseApprovedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly businessName: Prisma.FieldRef<"User", 'String'>
+  readonly gstNumber: Prisma.FieldRef<"User", 'String'>
   readonly addressLine1: Prisma.FieldRef<"User", 'String'>
   readonly addressLine2: Prisma.FieldRef<"User", 'String'>
   readonly city: Prisma.FieldRef<"User", 'String'>

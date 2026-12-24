@@ -35,6 +35,7 @@ export const BASIC_USER_FIELDS = {
 export const MERCHANT_FIELDS = {
   ...BASIC_USER_FIELDS,
   businessName: true,
+  gstNumber: true,
   ...ADDRESS_FIELDS,
 } as const;
 
@@ -70,6 +71,7 @@ export const RENTER_FIELDS = {
 export const USER_PROFILE_FIELDS = {
   ...BASIC_USER_FIELDS,
   businessName: true,
+  gstNumber: true,
   ...ADDRESS_FIELDS,
   licenseUrl: true,
   licenseStatus: true,

@@ -76,7 +76,7 @@ describeE2E('Renter flow (e2e)', () => {
     };
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "Payment","Message","Review","Booking","Vehicle","KYC","RefreshToken","OTP","SystemConfig","User" CASCADE',
+      'TRUNCATE "Invoice","Payment","Message","Review","Booking","Vehicle","KYC","RefreshToken","OTP","SystemConfig","User" CASCADE',
     );
 
     await prisma.user.create({
@@ -105,6 +105,7 @@ describeE2E('Renter flow (e2e)', () => {
         latitude: 18.52,
         longitude: 73.85,
         email: 'merchant@example.com',
+        gstNumber: '27AAPFU0939F1ZV',
       })
       .expect(201);
     const vehicle = await http
@@ -117,7 +118,7 @@ describeE2E('Renter flow (e2e)', () => {
         color: 'Red',
         licensePlate: 'MH12AB1234',
         pricePerHour: 100,
-        pricePerDay: 1500,
+        pricePerDay: 500,
         seats: 5,
         fuelType: 'Petrol',
         transmission: 'Manual',
@@ -255,7 +256,25 @@ describeE2E('Renter flow (e2e)', () => {
     bookingId = created.body.id;
     expect(created.body.status).toBe('PENDING');
     expect(created.body.paymentStatus).toBe('UNPAID');
-    expect(Number(created.body.totalPrice)).toBe(3000);
+    // The renter pays the listed price; it is tax-inclusive.
+    expect(Number(created.body.totalPrice)).toBe(1000);
+    expect(created.body.priceBreakup).toEqual({
+      currency: 'INR',
+      total: 1000,
+      baseAmount: 847.46,
+      taxRatePercent: 18,
+      taxAmount: 152.54,
+      taxes: [
+        { name: 'CGST', ratePercent: 9, amount: 76.27 },
+        { name: 'SGST', ratePercent: 9, amount: 76.27 },
+      ],
+    });
+    // 15% platform fee on the taxable value comes out of the merchant's side.
+    expect(Number(created.body.commissionAmount)).toBe(127.12);
+    expect(Number(created.body.merchantPayout)).toBe(872.88);
+
+    // No invoice before payment.
+    await http.get(`/invoices/bookings/${created.body.id}`).set(auth(renterToken)).expect(404);
 
     // The merchant doesn't see or act on an unpaid request.
     let merchantList = await http.get('/bookings/merchant').set(auth(merchantToken)).expect(200);
@@ -267,7 +286,7 @@ describeE2E('Renter flow (e2e)', () => {
       .set(auth(renterToken))
       .expect(200);
     expect(order1.body.provider).toBe('MOCK');
-    expect(order1.body.amount).toBe(3000);
+    expect(order1.body.amount).toBe(1000);
 
     await http
       .post(`/payments/${order1.body.paymentId}/verify`)
@@ -303,6 +322,49 @@ describeE2E('Renter flow (e2e)', () => {
     await http.patch(`/bookings/${bookingId}/accept`).set(auth(merchantToken)).expect(200);
     // A second accept is refused rather than silently re-applied.
     await http.patch(`/bookings/${bookingId}/accept`).set(auth(merchantToken)).expect(400);
+  });
+
+  it('quotes a price with the tax breakup before booking', async () => {
+    const res = await http
+      .get(`/bookings/quote?vehicleId=${vehicleId}&startDate=${at(30)}&endDate=${at(31)}`)
+      .set(auth(renterToken))
+      .expect(200);
+    expect(res.body).toMatchObject({ days: 1, available: true });
+    expect(res.body.priceBreakup).toMatchObject({ total: 500, baseAmount: 423.73, taxAmount: 76.27 });
+  });
+
+  it('issues a numbered tax invoice once paid, in the merchant name', async () => {
+    const res = await http.get(`/invoices/bookings/${bookingId}`).set(auth(renterToken)).expect(200);
+    expect(res.body.number).toMatch(/^RMV\/\d{4}-\d{2}\/\d{6}$/);
+    expect(res.body.status).toBe('ISSUED');
+    expect(res.body.seller).toMatchObject({ businessName: 'Pune Wheels', gstNumber: '27AAPFU0939F1ZV' });
+    expect(res.body.buyer).toMatchObject({ name: 'Ria Renter' });
+    expect(res.body).toMatchObject({ baseAmount: 847.46, taxAmount: 152.54, totalAmount: 1000 });
+    expect(res.body.details.paymentRef).toBe('mock_pay_2');
+
+    const html = await http
+      .get(`/invoices/bookings/${bookingId}/html`)
+      .set(auth(merchantToken))
+      .expect(200);
+    expect(html.headers['content-type']).toMatch(/text\/html/);
+    expect(html.text).toContain('Pune Wheels');
+    expect(html.text).toContain('CGST @ 9%');
+
+    await http.get(`/invoices/bookings/${bookingId}`).set(auth(renter2Token)).expect(403);
+  });
+
+  it('gives the merchant an earnings statement with fee and payout', async () => {
+    const res = await http
+      .get(`/invoices/merchant/statement?from=${at(0)}&to=${at(60)}`)
+      .set(auth(merchantToken))
+      .expect(200);
+    expect(res.body.totals).toMatchObject({
+      bookings: 1,
+      total: 1000,
+      commissionAmount: 127.12,
+      merchantPayout: 872.88,
+    });
+    await http.get('/invoices/merchant/statement').set(auth(renterToken)).expect(403);
   });
 
   it('shows the renter their booking detail with merchant contact', async () => {
@@ -349,6 +411,8 @@ describeE2E('Renter flow (e2e)', () => {
       .expect(200);
     expect(cancelled.body.status).toBe('CANCELLED');
     expect(cancelled.body.paymentStatus).toBe('REFUNDED');
+    const invoice = await prisma.invoice.findUnique({ where: { bookingId } });
+    expect(invoice.status).toBe('CANCELLED');
 
     await http.delete('/users/me').set(auth(renterToken)).expect(200);
     await http.get('/users/me').set(auth(renterToken)).expect(401);

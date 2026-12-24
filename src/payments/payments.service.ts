@@ -19,6 +19,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { ERROR_MESSAGES, merchantResponseDeadline } from '../common';
 import { PAYMENT_GATEWAY, PaymentGateway } from './gateways/payment-gateway.interface';
 import { VerifyPaymentDto } from './dto/payments.dto';
+import { InvoicesService } from '../invoices/invoices.service';
 
 const PAYMENT_PUBLIC_FIELDS = {
   id: true,
@@ -53,6 +54,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly messaging: MessagingService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly invoices: InvoicesService,
   ) {}
 
   /**
@@ -194,6 +196,12 @@ export class PaymentsService {
       throw new ConflictException(ERROR_MESSAGES.PAYMENT_BOOKING_CLOSED);
     }
 
+    try {
+      await this.invoices.issueForBooking(payment.bookingId);
+    } catch (error) {
+      // The payment stands; the invoice can be re-issued (issueForBooking is idempotent).
+      this.logger.error(`Failed to issue invoice for booking ${payment.bookingId}`, error);
+    }
     await this.notifyMerchantOfPaidBooking(payment.bookingId);
     return this.paymentResult(paymentId);
   }
@@ -246,6 +254,7 @@ export class PaymentsService {
     if (claimed.count === 0) return; // already being refunded
 
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
+    await this.invoices.cancelForBooking(payment.bookingId);
     await this.prisma.booking.update({
       where: { id: payment.bookingId },
       data: { paymentStatus: BookingPaymentStatus.REFUND_PENDING },

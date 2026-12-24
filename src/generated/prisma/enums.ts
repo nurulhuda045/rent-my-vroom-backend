@@ -69,6 +69,14 @@ export const PaymentStatus = {
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 
+export const InvoiceStatus = {
+  ISSUED: 'ISSUED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type InvoiceStatus = (typeof InvoiceStatus)[keyof typeof InvoiceStatus]
+
+
 export const LicenseStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',

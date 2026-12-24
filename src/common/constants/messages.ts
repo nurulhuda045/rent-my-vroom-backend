@@ -72,6 +72,7 @@ export const ERROR_MESSAGES = {
   PAYMENT_ONLINE_ONLY: 'Only online bookings are paid through the app',
   PAYMENT_BOOKING_CLOSED:
     'This booking is no longer waiting for payment (it expired or was cancelled). Any amount paid will be refunded.',
+  INVOICE_NOT_FOUND: 'No invoice yet — invoices are issued once a booking is paid',
   MESSAGE_NO_RECIPIENT: 'This booking has no app user to message',
 
   // Role errors

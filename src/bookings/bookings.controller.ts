@@ -12,6 +12,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { BookingsService } from './bookings.service';
 import {
+  BookingQuoteQueryDto,
   CreateBookingDto,
   CreateOfflineBookingDto,
   MerchantBookingsQueryDto,
@@ -39,6 +40,15 @@ export class BookingsController {
   @ApiResponse({ status: 403, description: 'License must be approved' })
   async create(@GetUser('id') renterId: string, @Body() dto: CreateBookingDto) {
     return this.bookingsService.create(renterId, dto);
+  }
+
+  @Get('quote')
+  @ApiOperation({
+    summary: 'Price quote with tax breakup and availability for a vehicle and dates',
+    description: 'The renter pays priceBreakup.total (taxes included). Nothing is held.',
+  })
+  async quote(@Query() query: BookingQuoteQueryDto) {
+    return this.bookingsService.quote(query.vehicleId, query.startDate, query.endDate);
   }
 
   @Post('offline')

@@ -25,6 +25,8 @@ import { MessagingService } from '../messaging/messaging.service';
 import { SystemConfigService } from '../system-config/system-config.service';
 import { ERROR_MESSAGES, paymentWindowMinutes } from '../common';
 import { PaymentsService } from '../payments/payments.service';
+import { PricingService } from '../pricing/pricing.service';
+import { computePriceBreakup } from '../pricing/pricing';
 
 type TxClient = Prisma.TransactionClient;
 
@@ -71,7 +73,56 @@ export class BookingsService {
     private messagingService: MessagingService,
     private systemConfigService: SystemConfigService,
     private paymentsService: PaymentsService,
+    private pricingService: PricingService,
   ) {}
+
+  /**
+   * Price quote for a renter before booking: tax-inclusive total with its
+   * breakup and whether the dates are free. Does not hold the car.
+   */
+  async quote(vehicleId: string, start: string, end: string) {
+    const vehicle = await this.prisma.vehicle.findUnique({ where: { id: vehicleId } });
+    if (!vehicle) {
+      throw new NotFoundException(ERROR_MESSAGES.VEHICLE_NOT_FOUND);
+    }
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    if (endDate <= startDate) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
+    }
+
+    const days = this.rentalDays(startDate, endDate);
+    const total = Number(vehicle.pricePerDay) * days;
+    const overlapping = await this.findOverlappingBooking(vehicleId, startDate, endDate);
+    const rates = await this.pricingService.getRates();
+
+    return {
+      vehicleId,
+      startDate,
+      endDate,
+      days,
+      pricePerDay: Number(vehicle.pricePerDay),
+      available: vehicle.isAvailable && !overlapping && startDate > new Date(),
+      priceBreakup: computePriceBreakup(total, rates),
+    };
+  }
+
+  /** Whole days, rounded up; a part day counts as a full day (minimum 1). */
+  private rentalDays(startDate: Date, endDate: Date): number {
+    return Math.max(
+      1,
+      Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+    );
+  }
+
+  /** Adds the renter-facing tax breakup to a booking. */
+  private async withBreakup<T extends { totalPrice: unknown }>(booking: T) {
+    if (!booking) return booking;
+    return {
+      ...booking,
+      priceBreakup: await this.pricingService.breakupForBooking(booking as any),
+    };
+  }
 
   // ---------------------------------------------------------------------------
   // ONLINE booking flow (renter-initiated)
@@ -135,8 +186,10 @@ export class BookingsService {
       throw new BadRequestException('You cannot book your own vehicle');
     }
 
-    const days = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const days = this.rentalDays(startDate, endDate);
     const totalPrice = Number(vehicle.pricePerDay) * days;
+    // Tax-inclusive price split + 15% platform fee, frozen on the booking.
+    const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: true });
 
     // The renter must pay within the payment window to confirm the request.
     // The merchant's response window (responseDeadline) starts only once the
@@ -162,6 +215,7 @@ export class BookingsService {
           startDate,
           endDate,
           totalPrice,
+          ...pricing.columns,
           renterNotes: dto.renterNotes,
           status: BookingStatus.PENDING,
           paymentStatus: BookingPaymentStatus.UNPAID,
@@ -176,7 +230,7 @@ export class BookingsService {
     });
 
     // The merchant is notified after payment, not here.
-    return booking;
+    return { ...booking, priceBreakup: pricing.breakup };
   }
 
   async findRenterBookings(renterId: string) {
@@ -190,7 +244,19 @@ export class BookingsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return bookings;
+    const rates = await this.pricingService.getRates();
+    return bookings.map((booking) => ({
+      ...booking,
+      priceBreakup: computePriceBreakup(
+        Number(booking.totalPrice),
+        booking.taxRatePercent !== null && booking.taxRatePercent !== undefined
+          ? {
+              taxRatePercent: Number(booking.taxRatePercent),
+              taxSplit: (booking.taxSplit as any) ?? rates.taxSplit,
+            }
+          : rates,
+      ),
+    }));
   }
 
   /**
@@ -221,7 +287,7 @@ export class BookingsService {
       where: { bookingId, receiverId: userId, isRead: false },
     });
 
-    return { ...booking, unreadMessages };
+    return { ...(await this.withBreakup(booking)), unreadMessages };
   }
 
   async findMerchantBookings(merchantId: string, source?: BookingSource) {
@@ -512,12 +578,11 @@ export class BookingsService {
     }
 
     // Compute default price; allow merchant override for walk-in discounts
-    const days = Math.max(
-      1,
-      Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
-    );
+    const days = this.rentalDays(startDate, endDate);
     const computedPrice = Number(vehicle.pricePerDay) * days;
     const totalPrice = dto.totalPrice !== undefined ? dto.totalPrice : computedPrice;
+    // Walk-ins are found and paid off-platform, so no platform fee is taken.
+    const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: false });
 
     // Hybrid customer linking: auto-attach renterId if phone matches an existing RENTER
     const existingUser = await this.prisma.user.findUnique({
@@ -553,6 +618,7 @@ export class BookingsService {
           startDate,
           endDate,
           totalPrice,
+          ...pricing.columns,
           status,
           acceptedAt: now,
           completedAt: createAsCompleted ? now : null,
@@ -637,6 +703,7 @@ export class BookingsService {
       onlineEarnings,
       offlineEarnings,
       offlineCollected,
+      onlineSettlement,
     ] = await Promise.all([
       this.prisma.booking.aggregate({
         where: {
@@ -686,6 +753,14 @@ export class BookingsService {
         },
         _sum: { amountCollected: true },
       }),
+      this.prisma.booking.aggregate({
+        where: {
+          merchantId,
+          source: BookingSource.ONLINE,
+          status: BookingStatus.COMPLETED,
+        },
+        _sum: { commissionAmount: true, merchantPayout: true },
+      }),
     ]);
 
     return {
@@ -694,6 +769,9 @@ export class BookingsService {
       onlineEarnings: Number(onlineEarnings._sum.totalPrice || 0),
       offlineEarnings: Number(offlineEarnings._sum.totalPrice || 0),
       offlineAmountCollected: Number(offlineCollected._sum.amountCollected || 0),
+      // Platform service fee on completed online bookings, and what's left for the merchant
+      onlineServiceFee: Number(onlineSettlement._sum.commissionAmount || 0),
+      onlinePayout: Number(onlineSettlement._sum.merchantPayout || 0),
       activeBookingsCount,
       totalBookingsCount,
     };

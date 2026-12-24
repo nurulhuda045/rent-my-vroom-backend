@@ -87,3 +87,8 @@ export type SystemConfig = Prisma.SystemConfigModel
  * 
  */
 export type KYC = Prisma.KYCModel
+/**
+ * Model Invoice
+ * 
+ */
+export type Invoice = Prisma.InvoiceModel

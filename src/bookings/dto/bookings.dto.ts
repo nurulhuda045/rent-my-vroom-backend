@@ -33,6 +33,20 @@ export class CreateBookingDto {
   renterNotes?: string;
 }
 
+export class BookingQuoteQueryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  vehicleId: string;
+
+  @ApiProperty({ example: '2027-01-10T10:00:00Z' })
+  @IsDateString()
+  startDate: string;
+
+  @ApiProperty({ example: '2027-01-12T10:00:00Z' })
+  @IsDateString()
+  endDate: string;
+}
+
 export class UpdateBookingStatusDto {
   @ApiProperty({ example: 'Approved for rental', required: false })
   @IsOptional()

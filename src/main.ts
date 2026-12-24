@@ -47,6 +47,7 @@ async function bootstrap() {
     .addTag('reviews', 'Review endpoints')
     .addTag('uploads', 'File upload endpoints')
     .addTag('payments', 'Online payment endpoints')
+    .addTag('invoices', 'Invoices and merchant statements')
     .addTag('health', 'Health check endpoints')
     .build();
 

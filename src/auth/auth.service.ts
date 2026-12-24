@@ -236,6 +236,7 @@ export class AuthService implements OnModuleInit {
         lastName: dto.lastName,
         email: dto.email,
         businessName: dto.businessName,
+        gstNumber: dto.gstNumber,
         addressLine1: dto.addressLine1,
         addressLine2: dto.addressLine2,
         city: dto.city,

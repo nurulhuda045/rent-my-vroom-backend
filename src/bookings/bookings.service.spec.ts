@@ -13,6 +13,7 @@ import {
   Role,
 } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
+import { PricingService } from '../pricing/pricing.service';
 
 const makeService = () => {
   const prisma: any = {
@@ -48,7 +49,13 @@ const makeService = () => {
   } as any;
 
   return {
-    service: new BookingsService(prisma, messagingService, systemConfigService, paymentsService),
+    service: new BookingsService(
+      prisma,
+      messagingService,
+      systemConfigService,
+      paymentsService,
+      new PricingService({ get: jest.fn().mockResolvedValue(null) } as any),
+    ),
     prisma,
     messagingService,
     systemConfigService,

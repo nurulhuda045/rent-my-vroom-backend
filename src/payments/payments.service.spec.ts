@@ -40,7 +40,14 @@ const makeService = () => {
   prisma.$transaction = jest.fn((fn: any) => fn(prisma));
   const messaging = { notifyNewBookingMerchant: jest.fn() } as any;
   const gateway = new MockPaymentGateway();
-  return { service: new PaymentsService(prisma, messaging, gateway), prisma, messaging, gateway };
+  const invoices = { issueForBooking: jest.fn(), cancelForBooking: jest.fn() } as any;
+  return {
+    service: new PaymentsService(prisma, messaging, gateway, invoices),
+    prisma,
+    messaging,
+    gateway,
+    invoices,
+  };
 };
 
 describe('PaymentsService.createOrder', () => {

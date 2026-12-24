@@ -53,6 +53,11 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum InvoiceStatus {
+  ISSUED
+  CANCELLED
+}
+
 enum LicenseStatus {
   PENDING
   APPROVED
@@ -91,6 +96,8 @@ model User {
 
   // Merchant information
   businessName String?
+  // Merchant's GST registration number, printed on renter invoices
+  gstNumber    String?
 
   // Structured address for merchants
   addressLine1 String?
@@ -229,6 +236,17 @@ model Booking {
   paymentDueAt  DateTime?
   paidAt        DateTime?
 
+  // Price breakup + platform fee, snapshotted when the booking is created so
+  // later rate changes never alter what was shown or invoiced. totalPrice is
+  // tax-inclusive; baseAmount + taxAmount = totalPrice.
+  baseAmount            Decimal? @db.Decimal(10, 2)
+  taxAmount             Decimal? @db.Decimal(10, 2)
+  taxRatePercent        Decimal? @db.Decimal(5, 2)
+  taxSplit              String?
+  commissionRatePercent Decimal? @db.Decimal(5, 2)
+  commissionAmount      Decimal? @db.Decimal(10, 2)
+  merchantPayout        Decimal? @db.Decimal(10, 2)
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -241,6 +259,7 @@ model Booking {
   messages Message[]
   review   Review?
   payments Payment[]
+  invoices Invoice[]
 
   @@index([renterId])
   @@index([merchantId])
@@ -370,5 +389,38 @@ model KYC {
   updatedAt         DateTime  @updatedAt
 
   @@index([userId])
+  @@index([status])
+}
+
+// Tax invoice to the renter for a paid ONLINE booking, issued in the
+// merchant's name. Seller/buyer details and amounts are snapshotted at issue
+// time so the invoice never changes afterwards.
+model Invoice {
+  id        String        @id @default(uuid()) @db.Uuid
+  // Human-readable sequential number, e.g. RMV/2026-27/000001
+  number    String        @unique
+  bookingId String        @unique @db.Uuid
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  status    InvoiceStatus @default(ISSUED)
+
+  currency       String  @default("INR")
+  baseAmount     Decimal @db.Decimal(10, 2)
+  taxAmount      Decimal @db.Decimal(10, 2)
+  totalAmount    Decimal @db.Decimal(10, 2)
+  taxRatePercent Decimal @db.Decimal(5, 2)
+  // [{ name, ratePercent, amount }]
+  taxLines       Json
+  // { name, businessName, gstNumber, address, phone, email }
+  seller         Json
+  // { name, phone, email }
+  buyer          Json
+  // { description, vehicle, startDate, endDate, days, paymentRef }
+  details        Json
+
+  issuedAt    DateTime  @default(now())
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
   @@index([status])
 }

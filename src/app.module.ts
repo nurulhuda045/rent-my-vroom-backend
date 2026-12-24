@@ -20,6 +20,8 @@ import { SystemConfigModule } from './system-config/system-config.module';
 import { BookingExpiryModule } from './booking-expiry/booking-expiry.module';
 import { AdminModule } from './admin/admin.module';
 import { PaymentsModule } from './payments/payments.module';
+import { InvoicesModule } from './invoices/invoices.module';
+import { PricingModule } from './pricing/pricing.module';
 import { AppController } from './app.controller';
 import { RATE_LIMITS } from './common/constants/config';
 import { validateEnv } from './common/config/env.validation';
@@ -66,6 +68,8 @@ import { validateEnv } from './common/config/env.validation';
     BookingExpiryModule,
     AdminModule,
     PaymentsModule,
+    PricingModule,
+    InvoicesModule,
   ],
 })
 export class AppModule {}
