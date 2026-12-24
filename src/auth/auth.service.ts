@@ -10,6 +10,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -23,6 +24,9 @@ import { OTPService } from '../otp/otp.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { FileType } from '../uploads/dto/uploads.dto';
 import { Role, RegistrationStep, KYCStatus, LicenseStatus } from '../generated/prisma/client';
+
+/** Seconds a just-rotated refresh token keeps working, for concurrent refreshes. */
+export const REFRESH_REUSE_GRACE_SECONDS = 30;
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -457,13 +461,18 @@ export class AuthService implements OnModuleInit {
         storedToken.user.registrationStep,
       );
 
-      // Delete old refresh token (one-time use)
+      // Rotate: the old refresh token stops working after a short grace
+      // period instead of at once, so two refreshes the app fires at the same
+      // moment (app resume + a 401 retry) both succeed rather than logging
+      // the user out. Only ever shortens the token's life.
+      const graceEndsAt = new Date(Date.now() + REFRESH_REUSE_GRACE_SECONDS * 1000);
       await this.prisma.refreshToken
-        .delete({
-          where: { token: refreshToken },
+        .updateMany({
+          where: { token: refreshToken, expiresAt: { gt: graceEndsAt } },
+          data: { expiresAt: graceEndsAt },
         })
         .catch((error) => {
-          this.logger.warn('Error deleting old refresh token', {
+          this.logger.warn('Error expiring old refresh token', {
             error: error instanceof Error ? error.message : 'Unknown error',
           });
           // Don't throw - token generation was successful
@@ -591,13 +600,18 @@ export class AuthService implements OnModuleInit {
 
     try {
       const [accessToken, refreshToken] = await Promise.all([
+        // A unique jwtid keeps tokens distinct even when two are issued for
+        // the same user in the same second (identical payload + iat would
+        // otherwise produce the same refresh token and hit its unique index).
         this.jwtService.signAsync(payload, {
           secret: jwtSecret,
           expiresIn: this.config.get('JWT_EXPIRATION') || '15m',
+          jwtid: randomUUID(),
         }),
         this.jwtService.signAsync(payload, {
           secret: jwtRefreshSecret,
           expiresIn: this.config.get('JWT_REFRESH_EXPIRATION') || '7d',
+          jwtid: randomUUID(),
         }),
       ]);
 

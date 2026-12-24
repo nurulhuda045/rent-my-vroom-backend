@@ -464,6 +464,33 @@ describeE2E('Renter flow (e2e)', () => {
     expect(statuses).toContain(429);
   });
 
+  it('survives two refreshes of the same token at the same moment', async () => {
+    const res = await http
+      .post('/auth/verify-otp')
+      .send({ phone: '+919866666666', otp: '123456', role: 'RENTER' })
+      .expect(200);
+    const { refreshToken } = res.body;
+
+    const [a, b] = await Promise.all([
+      http.post('/auth/refresh').send({ refreshToken }),
+      http.post('/auth/refresh').send({ refreshToken }),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(a.body.refreshToken).not.toBe(b.body.refreshToken);
+
+    // Both new sessions work.
+    await http.get('/users/me').set(auth(a.body.accessToken)).expect(200);
+    await http.post('/auth/refresh').send({ refreshToken: b.body.refreshToken }).expect(200);
+
+    // Once the grace period has passed the old token is dead.
+    await prisma.refreshToken.update({
+      where: { token: refreshToken },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await http.post('/auth/refresh').send({ refreshToken }).expect(401);
+  });
+
   it('health check reports the database', async () => {
     const res = await http.get('/health').expect(200);
     expect(res.body.database).toBe('up');

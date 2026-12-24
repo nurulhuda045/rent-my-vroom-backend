@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, REFRESH_REUSE_GRACE_SECONDS } from './auth.service';
 import { KYCStatus, LicenseStatus, RegistrationStep, Role } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
 import { makeUploadsService } from '../test-utils/uploads';
@@ -133,6 +133,7 @@ describe('AuthService.refresh', () => {
         }),
         create: jest.fn().mockResolvedValue({ id: refreshTokenId }),
         delete: jest.fn().mockResolvedValue({ id: refreshTokenId }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     } as any;
 
@@ -158,6 +159,19 @@ describe('AuthService.refresh', () => {
     const result = await service.refresh(oldRefreshToken);
 
     expect(result).toMatchObject({ accessToken, refreshToken: newRefreshToken });
+
+    // The old token isn't deleted outright: it gets a short grace period so a
+    // concurrent second refresh still succeeds.
+    expect(prisma.refreshToken.delete).not.toHaveBeenCalled();
+    const update = prisma.refreshToken.updateMany.mock.calls[0][0];
+    expect(update.where.token).toBe(oldRefreshToken);
+    const graceMs = update.data.expiresAt.getTime() - Date.now();
+    expect(graceMs).toBeGreaterThan(0);
+    expect(graceMs).toBeLessThanOrEqual(REFRESH_REUSE_GRACE_SECONDS * 1000);
+
+    // Every token gets a unique jwtid.
+    const ids = jwtService.signAsync.mock.calls.map((c: any[]) => c[1].jwtid);
+    expect(new Set(ids).size).toBe(2);
   });
 });
 
