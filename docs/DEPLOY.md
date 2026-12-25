@@ -52,9 +52,10 @@ secrets is done by you.
 ## Good to know
 
 - Each push to the deployed branch redeploys automatically.
-- Production refuses to start with the shared test login code (`TEST_OTP`),
-  weak JWT secrets, missing storage settings, or the placeholder payment
-  gateway without `PAYMENT_ALLOW_MOCK=true`. The deploy log names what's missing.
+- Production refuses to start with weak JWT secrets, missing storage settings,
+  or the placeholder payment gateway without `PAYMENT_ALLOW_MOCK=true`. The
+  deploy log names what's missing. A shared test login code (`TEST_OTP`) left
+  set is ignored in production, with an error in the log.
 - Swagger docs are off in production; set `SWAGGER_ENABLED=true` to turn them on.
 - Database connections: up to `DB_POOL_MAX` (default 10) per instance. Idle
   connections close after `DB_POOL_IDLE_MS` (default 60000) so Neon can pause,
