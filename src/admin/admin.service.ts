@@ -47,6 +47,28 @@ const DELETION_REQUEST_INCLUDE = {
   reviewedBy: { select: { id: true, firstName: true, lastName: true } },
 } satisfies Prisma.AccountDeletionRequestInclude;
 
+/**
+ * People on admin detail screens get only what the dashboard shows, not their
+ * whole account record (address, coordinates, GST number, licence photo...).
+ */
+const ADMIN_PERSON_FIELDS = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  email: true,
+} satisfies Prisma.UserSelect;
+
+const ADMIN_MERCHANT_SUMMARY_FIELDS = {
+  id: true,
+  businessName: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  email: true,
+  deletedAt: true,
+} satisfies Prisma.UserSelect;
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -444,7 +466,7 @@ export class AdminService {
     return this.prisma.kYC.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: { select: ADMIN_PERSON_FIELDS },
       },
     });
   }
@@ -500,7 +522,7 @@ export class AdminService {
     return this.prisma.vehicle.findUnique({
       where: { id },
       include: {
-        merchant: true,
+        merchant: { select: ADMIN_MERCHANT_SUMMARY_FIELDS },
         bookings: {
           orderBy: { createdAt: 'desc' },
           take: 10,
@@ -555,8 +577,8 @@ export class AdminService {
       where: { id },
       include: {
         vehicle: true,
-        merchant: true,
-        renter: true,
+        merchant: { select: ADMIN_MERCHANT_SUMMARY_FIELDS },
+        renter: { select: ADMIN_PERSON_FIELDS },
         messages: {
           orderBy: { createdAt: 'asc' },
           include: {
