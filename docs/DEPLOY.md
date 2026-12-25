@@ -59,3 +59,35 @@ secrets is done by you.
 - Tax and fee rates can be changed by an admin without a deploy:
   `PATCH /system-config/BOOKING_TAX_RATE_PERCENT`, `BOOKING_TAX_SPLIT`
   (`CGST_SGST`, `IGST` or `SINGLE`) and `PLATFORM_COMMISSION_PERCENT`.
+
+## Database migrations
+
+- Production applies migrations with `npx prisma migrate deploy` (the Docker
+  image runs it on every start). Check where a database stands with
+  `npx prisma migrate status`; it only reads.
+- Never run `prisma migrate dev` or `prisma migrate reset` against Neon or any
+  database with real data. `migrate dev` is for a local database only, and when
+  its history doesn't match it offers to wipe the schema.
+- `migrate dev` can't see the partial unique index
+  `AccountDeletionRequest_one_pending_per_user` (one open deletion request per
+  user), so a migration it generates will contain
+  `DROP INDEX "AccountDeletionRequest_one_pending_per_user";`. Delete that line
+  before committing the migration.
+
+### A database set up from the old `dev` branch
+
+`dev` had a migration, `20260523071849_ids_to_uuid`, that `main` was missing.
+A database set up from `dev` has it recorded, so `migrate status` used to say
+the history is different and `migrate dev` asked to reset. `main` now contains
+the same file, unchanged, so the history lines up again and only the newer
+migrations are pending:
+
+```sh
+# 1. Back up first: in the Neon console, Branches → Create branch (from main).
+# 2. Point DATABASE_URL in your local .env at Neon (never paste it anywhere).
+git checkout main && git pull
+npm ci
+npx prisma migrate status   # should list only the 2026-12 migrations as pending
+npx prisma migrate deploy   # applies them; keeps existing data
+npx prisma migrate status   # "Database schema is up to date!"
+```
