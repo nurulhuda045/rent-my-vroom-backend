@@ -19,6 +19,12 @@ export function financialYear(date: Date): string {
   return `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
 }
 
+/** "Make Model (PLATE)", or just "Make Model" for a low-speed EV with no plate. */
+function vehicleLabel(v: { make: string; model: string; licensePlate: string | null }): string {
+  const name = `${v.make} ${v.model}`;
+  return v.licensePlate ? `${name} (${v.licensePlate})` : name;
+}
+
 @Injectable()
 export class InvoicesService {
   private readonly logger = new Logger(InvoicesService.name);
@@ -93,7 +99,7 @@ export class InvoicesService {
           },
           details: {
             description: 'Vehicle rental',
-            vehicle: `${booking.vehicle.make} ${booking.vehicle.model} (${booking.vehicle.licensePlate})`,
+            vehicle: vehicleLabel(booking.vehicle),
             startDate: booking.startDate.toISOString(),
             endDate: booking.endDate.toISOString(),
             days,
@@ -177,7 +183,7 @@ export class InvoicesService {
       status: b.status,
       startDate: b.startDate,
       endDate: b.endDate,
-      vehicle: `${b.vehicle.make} ${b.vehicle.model} (${b.vehicle.licensePlate})`,
+      vehicle: vehicleLabel(b.vehicle),
       total: Number(b.totalPrice),
       baseAmount: Number(b.baseAmount ?? b.totalPrice),
       taxAmount: Number(b.taxAmount ?? 0),

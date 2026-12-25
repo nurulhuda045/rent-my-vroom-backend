@@ -1391,6 +1391,9 @@ export const VehicleScalarFieldEnum = {
   year: 'year',
   color: 'color',
   licensePlate: 'licensePlate',
+  vehicleKind: 'vehicleKind',
+  registrationType: 'registrationType',
+  helmetIncluded: 'helmetIncluded',
   pricePerHour: 'pricePerHour',
   pricePerDay: 'pricePerDay',
   seats: 'seats',
@@ -1725,6 +1728,34 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VehicleKind'
+ */
+export type EnumVehicleKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VehicleKind'>
+    
+
+
+/**
+ * Reference to a field of type 'VehicleKind[]'
+ */
+export type ListEnumVehicleKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VehicleKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VehicleRegistration'
+ */
+export type EnumVehicleRegistrationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VehicleRegistration'>
+    
+
+
+/**
+ * Reference to a field of type 'VehicleRegistration[]'
+ */
+export type ListEnumVehicleRegistrationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VehicleRegistration[]'>
     
 
 

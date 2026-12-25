@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { VehiclesService } from './vehicles.service';
-import { Role } from '../generated/prisma/client';
+import { Role, VehicleKind, VehicleRegistration } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
 import { makeUploadsService } from '../test-utils/uploads';
 
@@ -110,8 +110,8 @@ describe('VehiclesService search', () => {
       }),
     );
     expect(result).toEqual([
-      { id: id2, make: 'Honda', distanceKm: 4.2 },
-      { id: id1, make: 'Toyota', distanceKm: 7.8 },
+      { id: id2, make: 'Honda', distanceKm: 4.2, requiresLicence: true },
+      { id: id1, make: 'Toyota', distanceKm: 7.8, requiresLicence: true },
     ]);
   });
 });
@@ -188,6 +188,140 @@ describe('VehiclesService security', () => {
         skip: 20,
         take: 20,
       }),
+    );
+  });
+});
+
+describe('VehiclesService listing types', () => {
+  const merchantId = randomUUID();
+  const scooter = {
+    make: 'Breeze',
+    model: 'Lite',
+    year: 2025,
+    color: 'White',
+    pricePerHour: 40,
+    pricePerDay: 349,
+    seats: 1,
+    fuelType: 'Electric',
+    transmission: 'Automatic',
+    vehicleKind: VehicleKind.TWO_WHEELER,
+    registrationType: VehicleRegistration.LOW_SPEED_EV,
+    helmetIncluded: true,
+  };
+  const make = (existing: any = null, upcoming = 0) => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: merchantId, role: Role.MERCHANT }) },
+      vehicle: {
+        findUnique: jest
+          .fn()
+          .mockImplementation(({ where }) =>
+            where.id ? Promise.resolve(existing) : Promise.resolve(null),
+          ),
+        create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'v', ...data })),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }) => Promise.resolve({ ...existing, ...data })),
+      },
+      booking: { count: jest.fn().mockResolvedValue(upcoming) },
+    } as any;
+    return { prisma, service: new VehiclesService(prisma, makeUploadsService()) };
+  };
+
+  it('lists a low-speed EV without a number plate and flags it as licence-free', async () => {
+    const { service, prisma } = make();
+    const v = await service.create(merchantId, scooter);
+    const data = prisma.vehicle.create.mock.calls[0][0].data;
+    expect(data.licensePlate).toBeNull();
+    expect(data.helmetIncluded).toBe(true);
+    expect(v.requiresLicence).toBe(false);
+  });
+
+  it('refuses a number plate on a low-speed EV', async () => {
+    const { service } = make();
+    await expect(
+      service.create(merchantId, { ...scooter, licensePlate: 'KA01AB1' }),
+    ).rejects.toThrow('A low-speed EV has no number plate');
+  });
+
+  it('refuses a low-speed EV that is a car or not electric', async () => {
+    const { service } = make();
+    await expect(
+      service.create(merchantId, { ...scooter, vehicleKind: VehicleKind.CAR }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(merchantId, { ...scooter, fuelType: 'Petrol' })).rejects.toThrow(
+      'must be electric',
+    );
+  });
+
+  it('requires a number plate on a registered vehicle', async () => {
+    const { service } = make();
+    await expect(
+      service.create(merchantId, {
+        ...scooter,
+        registrationType: VehicleRegistration.REGISTERED,
+      }),
+    ).rejects.toThrow('Enter the number plate');
+  });
+
+  it('requires helmet info for two-wheelers and clears it for cars', async () => {
+    const { service, prisma } = make();
+    await expect(
+      service.create(merchantId, { ...scooter, helmetIncluded: undefined }),
+    ).rejects.toThrow('helmet');
+    const car = await service.create(merchantId, {
+      ...scooter,
+      vehicleKind: VehicleKind.CAR,
+      registrationType: VehicleRegistration.REGISTERED,
+      licensePlate: 'KA01AB1234',
+      fuelType: 'Petrol',
+      helmetIncluded: true,
+    });
+    expect(prisma.vehicle.create.mock.calls[0][0].data.helmetIncluded).toBeNull();
+    expect(car.requiresLicence).toBe(true);
+  });
+
+  it('keeps existing listings as registered cars', async () => {
+    const { service, prisma } = make();
+    await service.create(merchantId, {
+      ...scooter,
+      vehicleKind: undefined,
+      registrationType: undefined,
+      licensePlate: 'KA01AB9',
+      fuelType: 'Petrol',
+      helmetIncluded: undefined,
+    });
+    const data = prisma.vehicle.create.mock.calls[0][0].data;
+    expect(data.vehicleKind).toBe(VehicleKind.CAR);
+    expect(data.registrationType).toBe(VehicleRegistration.REGISTERED);
+  });
+
+  it('will not change the type while upcoming bookings exist', async () => {
+    const existing = {
+      id: 'v',
+      merchantId,
+      ...scooter,
+      licensePlate: null,
+    };
+    const { service, prisma } = make(existing, 1);
+    await expect(
+      service.update('v', merchantId, {
+        registrationType: VehicleRegistration.REGISTERED,
+        licensePlate: 'KA01AB7777',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.vehicle.update).not.toHaveBeenCalled();
+
+    // A price change on the same vehicle is fine.
+    await service.update('v', merchantId, { pricePerDay: 299 });
+    expect(prisma.vehicle.update).toHaveBeenCalled();
+  });
+
+  it('filters the public list by registration type', async () => {
+    const prisma = { vehicle: { findMany: jest.fn().mockResolvedValue([]) } } as any;
+    const service = new VehiclesService(prisma, makeUploadsService());
+    await service.findAll({ registrationType: VehicleRegistration.LOW_SPEED_EV });
+    expect(prisma.vehicle.findMany.mock.calls[0][0].where.registrationType).toBe(
+      VehicleRegistration.LOW_SPEED_EV,
     );
   });
 });

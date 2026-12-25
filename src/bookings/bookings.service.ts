@@ -18,6 +18,7 @@ import {
   BookingStatus,
   KYCStatus,
   LicenseStatus,
+  VehicleRegistration,
   Prisma,
   Role,
 } from '../generated/prisma/client';
@@ -155,10 +156,6 @@ export class BookingsService {
       throw new ForbiddenException('Only renters can create bookings');
     }
 
-    if (renter.licenseStatus !== LicenseStatus.APPROVED) {
-      throw new ForbiddenException('Your driving license must be approved before booking');
-    }
-
     // Get vehicle and merchant info
     const vehicle = await this.prisma.vehicle.findUnique({
       where: { id: dto.vehicleId },
@@ -171,6 +168,14 @@ export class BookingsService {
 
     if (!vehicle.isAvailable || vehicle.merchant.deletedAt) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
+    }
+
+    // A vehicle with a number plate needs a verified driving licence. Low-speed
+    // EVs (no plate, up to 25 km/h) are exempt under the Motor Vehicles rules,
+    // so any signed-in renter can book them.
+    const needsLicence = vehicle.registrationType !== VehicleRegistration.LOW_SPEED_EV;
+    if (needsLicence && renter.licenseStatus !== LicenseStatus.APPROVED) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_LICENCE_REQUIRED);
     }
 
     // Calculate total price
@@ -187,6 +192,7 @@ export class BookingsService {
 
     // The renter's licence must stay valid for the whole rental.
     if (
+      needsLicence &&
       renter.kyc?.status === KYCStatus.APPROVED &&
       renter.kyc.licenseExpiryDate &&
       renter.kyc.licenseExpiryDate < endDate

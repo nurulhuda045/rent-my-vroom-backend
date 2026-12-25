@@ -264,6 +264,25 @@ export type IntFilter<$PrismaModel = never> = {
   not?: Prisma.NestedIntFilter<$PrismaModel> | number
 }
 
+export type EnumVehicleKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleKind | Prisma.EnumVehicleKindFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel> | $Enums.VehicleKind
+}
+
+export type EnumVehicleRegistrationFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleRegistration | Prisma.EnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel> | $Enums.VehicleRegistration
+}
+
+export type BoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
 export type DecimalFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel>
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel>
@@ -300,6 +319,34 @@ export type IntWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedIntFilter<$PrismaModel>
   _max?: Prisma.NestedIntFilter<$PrismaModel>
+}
+
+export type EnumVehicleKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleKind | Prisma.EnumVehicleKindFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleKindWithAggregatesFilter<$PrismaModel> | $Enums.VehicleKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel>
+}
+
+export type EnumVehicleRegistrationWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleRegistration | Prisma.EnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleRegistrationWithAggregatesFilter<$PrismaModel> | $Enums.VehicleRegistration
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel>
+}
+
+export type BoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel> | boolean | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>
 }
 
 export type DecimalWithAggregatesFilter<$PrismaModel = never> = {
@@ -798,6 +845,25 @@ export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
 }
 
+export type NestedEnumVehicleKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleKind | Prisma.EnumVehicleKindFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel> | $Enums.VehicleKind
+}
+
+export type NestedEnumVehicleRegistrationFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleRegistration | Prisma.EnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel> | $Enums.VehicleRegistration
+}
+
+export type NestedBoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
 export type NestedDecimalFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel>
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel>
@@ -834,6 +900,34 @@ export type NestedFloatFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatFilter<$PrismaModel> | number
+}
+
+export type NestedEnumVehicleKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleKind | Prisma.EnumVehicleKindFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleKind[] | Prisma.ListEnumVehicleKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleKindWithAggregatesFilter<$PrismaModel> | $Enums.VehicleKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVehicleKindFilter<$PrismaModel>
+}
+
+export type NestedEnumVehicleRegistrationWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VehicleRegistration | Prisma.EnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  in?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VehicleRegistration[] | Prisma.ListEnumVehicleRegistrationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVehicleRegistrationWithAggregatesFilter<$PrismaModel> | $Enums.VehicleRegistration
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVehicleRegistrationFilter<$PrismaModel>
+}
+
+export type NestedBoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel> | boolean | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>
 }
 
 export type NestedDecimalWithAggregatesFilter<$PrismaModel = never> = {

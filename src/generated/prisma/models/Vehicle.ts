@@ -50,6 +50,9 @@ export type VehicleMinAggregateOutputType = {
   year: number | null
   color: string | null
   licensePlate: string | null
+  vehicleKind: $Enums.VehicleKind | null
+  registrationType: $Enums.VehicleRegistration | null
+  helmetIncluded: boolean | null
   pricePerHour: runtime.Decimal | null
   pricePerDay: runtime.Decimal | null
   seats: number | null
@@ -70,6 +73,9 @@ export type VehicleMaxAggregateOutputType = {
   year: number | null
   color: string | null
   licensePlate: string | null
+  vehicleKind: $Enums.VehicleKind | null
+  registrationType: $Enums.VehicleRegistration | null
+  helmetIncluded: boolean | null
   pricePerHour: runtime.Decimal | null
   pricePerDay: runtime.Decimal | null
   seats: number | null
@@ -90,6 +96,9 @@ export type VehicleCountAggregateOutputType = {
   year: number
   color: number
   licensePlate: number
+  vehicleKind: number
+  registrationType: number
+  helmetIncluded: number
   pricePerHour: number
   pricePerDay: number
   seats: number
@@ -130,6 +139,9 @@ export type VehicleMinAggregateInputType = {
   year?: true
   color?: true
   licensePlate?: true
+  vehicleKind?: true
+  registrationType?: true
+  helmetIncluded?: true
   pricePerHour?: true
   pricePerDay?: true
   seats?: true
@@ -150,6 +162,9 @@ export type VehicleMaxAggregateInputType = {
   year?: true
   color?: true
   licensePlate?: true
+  vehicleKind?: true
+  registrationType?: true
+  helmetIncluded?: true
   pricePerHour?: true
   pricePerDay?: true
   seats?: true
@@ -170,6 +185,9 @@ export type VehicleCountAggregateInputType = {
   year?: true
   color?: true
   licensePlate?: true
+  vehicleKind?: true
+  registrationType?: true
+  helmetIncluded?: true
   pricePerHour?: true
   pricePerDay?: true
   seats?: true
@@ -278,7 +296,10 @@ export type VehicleGroupByOutputType = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate: string | null
+  vehicleKind: $Enums.VehicleKind
+  registrationType: $Enums.VehicleRegistration
+  helmetIncluded: boolean | null
   pricePerHour: runtime.Decimal
   pricePerDay: runtime.Decimal
   seats: number
@@ -323,7 +344,10 @@ export type VehicleWhereInput = {
   model?: Prisma.StringFilter<"Vehicle"> | string
   year?: Prisma.IntFilter<"Vehicle"> | number
   color?: Prisma.StringFilter<"Vehicle"> | string
-  licensePlate?: Prisma.StringFilter<"Vehicle"> | string
+  licensePlate?: Prisma.StringNullableFilter<"Vehicle"> | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFilter<"Vehicle"> | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFilter<"Vehicle"> | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.BoolNullableFilter<"Vehicle"> | boolean | null
   pricePerHour?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFilter<"Vehicle"> | number
@@ -347,7 +371,10 @@ export type VehicleOrderByWithRelationInput = {
   model?: Prisma.SortOrder
   year?: Prisma.SortOrder
   color?: Prisma.SortOrder
-  licensePlate?: Prisma.SortOrder
+  licensePlate?: Prisma.SortOrderInput | Prisma.SortOrder
+  vehicleKind?: Prisma.SortOrder
+  registrationType?: Prisma.SortOrder
+  helmetIncluded?: Prisma.SortOrderInput | Prisma.SortOrder
   pricePerHour?: Prisma.SortOrder
   pricePerDay?: Prisma.SortOrder
   seats?: Prisma.SortOrder
@@ -375,6 +402,9 @@ export type VehicleWhereUniqueInput = Prisma.AtLeast<{
   model?: Prisma.StringFilter<"Vehicle"> | string
   year?: Prisma.IntFilter<"Vehicle"> | number
   color?: Prisma.StringFilter<"Vehicle"> | string
+  vehicleKind?: Prisma.EnumVehicleKindFilter<"Vehicle"> | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFilter<"Vehicle"> | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.BoolNullableFilter<"Vehicle"> | boolean | null
   pricePerHour?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFilter<"Vehicle"> | number
@@ -398,7 +428,10 @@ export type VehicleOrderByWithAggregationInput = {
   model?: Prisma.SortOrder
   year?: Prisma.SortOrder
   color?: Prisma.SortOrder
-  licensePlate?: Prisma.SortOrder
+  licensePlate?: Prisma.SortOrderInput | Prisma.SortOrder
+  vehicleKind?: Prisma.SortOrder
+  registrationType?: Prisma.SortOrder
+  helmetIncluded?: Prisma.SortOrderInput | Prisma.SortOrder
   pricePerHour?: Prisma.SortOrder
   pricePerDay?: Prisma.SortOrder
   seats?: Prisma.SortOrder
@@ -428,7 +461,10 @@ export type VehicleScalarWhereWithAggregatesInput = {
   model?: Prisma.StringWithAggregatesFilter<"Vehicle"> | string
   year?: Prisma.IntWithAggregatesFilter<"Vehicle"> | number
   color?: Prisma.StringWithAggregatesFilter<"Vehicle"> | string
-  licensePlate?: Prisma.StringWithAggregatesFilter<"Vehicle"> | string
+  licensePlate?: Prisma.StringNullableWithAggregatesFilter<"Vehicle"> | string | null
+  vehicleKind?: Prisma.EnumVehicleKindWithAggregatesFilter<"Vehicle"> | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationWithAggregatesFilter<"Vehicle"> | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.BoolNullableWithAggregatesFilter<"Vehicle"> | boolean | null
   pricePerHour?: Prisma.DecimalWithAggregatesFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalWithAggregatesFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntWithAggregatesFilter<"Vehicle"> | number
@@ -449,7 +485,10 @@ export type VehicleCreateInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -473,7 +512,10 @@ export type VehicleUncheckedCreateInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -495,7 +537,10 @@ export type VehicleUpdateInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -519,7 +564,10 @@ export type VehicleUncheckedUpdateInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -542,7 +590,10 @@ export type VehicleCreateManyInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -563,7 +614,10 @@ export type VehicleUpdateManyMutationInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -585,7 +639,10 @@ export type VehicleUncheckedUpdateManyInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -626,6 +683,9 @@ export type VehicleCountOrderByAggregateInput = {
   year?: Prisma.SortOrder
   color?: Prisma.SortOrder
   licensePlate?: Prisma.SortOrder
+  vehicleKind?: Prisma.SortOrder
+  registrationType?: Prisma.SortOrder
+  helmetIncluded?: Prisma.SortOrder
   pricePerHour?: Prisma.SortOrder
   pricePerDay?: Prisma.SortOrder
   seats?: Prisma.SortOrder
@@ -656,6 +716,9 @@ export type VehicleMaxOrderByAggregateInput = {
   year?: Prisma.SortOrder
   color?: Prisma.SortOrder
   licensePlate?: Prisma.SortOrder
+  vehicleKind?: Prisma.SortOrder
+  registrationType?: Prisma.SortOrder
+  helmetIncluded?: Prisma.SortOrder
   pricePerHour?: Prisma.SortOrder
   pricePerDay?: Prisma.SortOrder
   seats?: Prisma.SortOrder
@@ -676,6 +739,9 @@ export type VehicleMinOrderByAggregateInput = {
   year?: Prisma.SortOrder
   color?: Prisma.SortOrder
   licensePlate?: Prisma.SortOrder
+  vehicleKind?: Prisma.SortOrder
+  registrationType?: Prisma.SortOrder
+  helmetIncluded?: Prisma.SortOrder
   pricePerHour?: Prisma.SortOrder
   pricePerDay?: Prisma.SortOrder
   seats?: Prisma.SortOrder
@@ -759,6 +825,18 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type EnumVehicleKindFieldUpdateOperationsInput = {
+  set?: $Enums.VehicleKind
+}
+
+export type EnumVehicleRegistrationFieldUpdateOperationsInput = {
+  set?: $Enums.VehicleRegistration
+}
+
+export type NullableBoolFieldUpdateOperationsInput = {
+  set?: boolean | null
+}
+
 export type DecimalFieldUpdateOperationsInput = {
   set?: runtime.Decimal | runtime.DecimalJsLike | number | string
   increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -805,7 +883,10 @@ export type VehicleCreateWithoutMerchantInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -827,7 +908,10 @@ export type VehicleUncheckedCreateWithoutMerchantInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -879,7 +963,10 @@ export type VehicleScalarWhereInput = {
   model?: Prisma.StringFilter<"Vehicle"> | string
   year?: Prisma.IntFilter<"Vehicle"> | number
   color?: Prisma.StringFilter<"Vehicle"> | string
-  licensePlate?: Prisma.StringFilter<"Vehicle"> | string
+  licensePlate?: Prisma.StringNullableFilter<"Vehicle"> | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFilter<"Vehicle"> | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFilter<"Vehicle"> | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.BoolNullableFilter<"Vehicle"> | boolean | null
   pricePerHour?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFilter<"Vehicle"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFilter<"Vehicle"> | number
@@ -900,7 +987,10 @@ export type VehicleCreateWithoutBookingsInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -923,7 +1013,10 @@ export type VehicleUncheckedCreateWithoutBookingsInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -960,7 +1053,10 @@ export type VehicleUpdateWithoutBookingsInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -983,7 +1079,10 @@ export type VehicleUncheckedUpdateWithoutBookingsInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1004,7 +1103,10 @@ export type VehicleCreateManyMerchantInput = {
   model: string
   year: number
   color: string
-  licensePlate: string
+  licensePlate?: string | null
+  vehicleKind?: $Enums.VehicleKind
+  registrationType?: $Enums.VehicleRegistration
+  helmetIncluded?: boolean | null
   pricePerHour: runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay: runtime.Decimal | runtime.DecimalJsLike | number | string
   seats: number
@@ -1025,7 +1127,10 @@ export type VehicleUpdateWithoutMerchantInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1047,7 +1152,10 @@ export type VehicleUncheckedUpdateWithoutMerchantInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1069,7 +1177,10 @@ export type VehicleUncheckedUpdateManyWithoutMerchantInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  licensePlate?: Prisma.StringFieldUpdateOperationsInput | string
+  licensePlate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vehicleKind?: Prisma.EnumVehicleKindFieldUpdateOperationsInput | $Enums.VehicleKind
+  registrationType?: Prisma.EnumVehicleRegistrationFieldUpdateOperationsInput | $Enums.VehicleRegistration
+  helmetIncluded?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   pricePerHour?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   pricePerDay?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   seats?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1123,6 +1234,9 @@ export type VehicleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   year?: boolean
   color?: boolean
   licensePlate?: boolean
+  vehicleKind?: boolean
+  registrationType?: boolean
+  helmetIncluded?: boolean
   pricePerHour?: boolean
   pricePerDay?: boolean
   seats?: boolean
@@ -1148,6 +1262,9 @@ export type VehicleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   year?: boolean
   color?: boolean
   licensePlate?: boolean
+  vehicleKind?: boolean
+  registrationType?: boolean
+  helmetIncluded?: boolean
   pricePerHour?: boolean
   pricePerDay?: boolean
   seats?: boolean
@@ -1171,6 +1288,9 @@ export type VehicleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   year?: boolean
   color?: boolean
   licensePlate?: boolean
+  vehicleKind?: boolean
+  registrationType?: boolean
+  helmetIncluded?: boolean
   pricePerHour?: boolean
   pricePerDay?: boolean
   seats?: boolean
@@ -1194,6 +1314,9 @@ export type VehicleSelectScalar = {
   year?: boolean
   color?: boolean
   licensePlate?: boolean
+  vehicleKind?: boolean
+  registrationType?: boolean
+  helmetIncluded?: boolean
   pricePerHour?: boolean
   pricePerDay?: boolean
   seats?: boolean
@@ -1208,7 +1331,7 @@ export type VehicleSelectScalar = {
   updatedAt?: boolean
 }
 
-export type VehicleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "merchantId" | "make" | "model" | "year" | "color" | "licensePlate" | "pricePerHour" | "pricePerDay" | "seats" | "fuelType" | "transmission" | "mileage" | "description" | "features" | "images" | "isAvailable" | "createdAt" | "updatedAt", ExtArgs["result"]["vehicle"]>
+export type VehicleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "merchantId" | "make" | "model" | "year" | "color" | "licensePlate" | "vehicleKind" | "registrationType" | "helmetIncluded" | "pricePerHour" | "pricePerDay" | "seats" | "fuelType" | "transmission" | "mileage" | "description" | "features" | "images" | "isAvailable" | "createdAt" | "updatedAt", ExtArgs["result"]["vehicle"]>
 export type VehicleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   merchant?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   bookings?: boolean | Prisma.Vehicle$bookingsArgs<ExtArgs>
@@ -1234,7 +1357,10 @@ export type $VehiclePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     model: string
     year: number
     color: string
-    licensePlate: string
+    licensePlate: string | null
+    vehicleKind: $Enums.VehicleKind
+    registrationType: $Enums.VehicleRegistration
+    helmetIncluded: boolean | null
     pricePerHour: runtime.Decimal
     pricePerDay: runtime.Decimal
     seats: number
@@ -1679,6 +1805,9 @@ export interface VehicleFieldRefs {
   readonly year: Prisma.FieldRef<"Vehicle", 'Int'>
   readonly color: Prisma.FieldRef<"Vehicle", 'String'>
   readonly licensePlate: Prisma.FieldRef<"Vehicle", 'String'>
+  readonly vehicleKind: Prisma.FieldRef<"Vehicle", 'VehicleKind'>
+  readonly registrationType: Prisma.FieldRef<"Vehicle", 'VehicleRegistration'>
+  readonly helmetIncluded: Prisma.FieldRef<"Vehicle", 'Boolean'>
   readonly pricePerHour: Prisma.FieldRef<"Vehicle", 'Decimal'>
   readonly pricePerDay: Prisma.FieldRef<"Vehicle", 'Decimal'>
   readonly seats: Prisma.FieldRef<"Vehicle", 'Int'>

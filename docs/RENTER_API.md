@@ -46,6 +46,20 @@ latitude, longitude }` and, for radius searches, `distanceKm`.
 `GET /vehicles/:id` adds `bookings: [{ startDate, endDate }]` — upcoming busy
 windows to grey out in a date picker.
 
+### Vehicle types and helmets
+
+Every vehicle has:
+
+- `vehicleKind`: `CAR` or `TWO_WHEELER`.
+- `registrationType`: `REGISTERED` (has a number plate) or `LOW_SPEED_EV`
+  (electric two-wheeler up to 25 km/h, no number plate; `licensePlate` is null).
+- `requiresLicence`: `false` only for `LOW_SPEED_EV`.
+- `helmetIncluded`: `true`/`false` for two-wheelers, `null` for cars (show
+  nothing for cars).
+
+Filter with `registrationType=LOW_SPEED_EV` (or `REGISTERED`) and
+`vehicleKind=TWO_WHEELER` (or `CAR`); both work with radius searches too.
+
 Reviews: `GET /reviews/merchant/:merchantId`.
 
 ## Prices, taxes and fees
@@ -85,6 +99,11 @@ Bookings also carry `commissionRatePercent`, `commissionAmount` and
 
 Online bookings must be paid to be confirmed.
 
+0. Licence rule: a renter whose `licenseStatus` isn't `APPROVED` can book only
+   vehicles with `requiresLicence: false`. Anything else returns **403**
+   "Verify your driving licence to book vehicles with a number plate. Low-speed
+   EVs don't need one." The licence-expiry check also applies only to vehicles
+   that require a licence.
 1. `POST /bookings` `{ vehicleId, startDate, endDate, renterNotes? }` → booking
    with `status: PENDING`, `paymentStatus: UNPAID`, `paymentDueAt`
    (15 minutes; `PAYMENT_WINDOW_MINUTES`). The merchant can't see it yet.

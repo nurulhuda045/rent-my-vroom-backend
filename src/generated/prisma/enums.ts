@@ -106,6 +106,22 @@ export const DeletionRequestStatus = {
 export type DeletionRequestStatus = (typeof DeletionRequestStatus)[keyof typeof DeletionRequestStatus]
 
 
+export const VehicleKind = {
+  CAR: 'CAR',
+  TWO_WHEELER: 'TWO_WHEELER'
+} as const
+
+export type VehicleKind = (typeof VehicleKind)[keyof typeof VehicleKind]
+
+
+export const VehicleRegistration = {
+  REGISTERED: 'REGISTERED',
+  LOW_SPEED_EV: 'LOW_SPEED_EV'
+} as const
+
+export type VehicleRegistration = (typeof VehicleRegistration)[keyof typeof VehicleRegistration]
+
+
 export const KYCStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',

@@ -491,6 +491,71 @@ describeE2E('Renter flow (e2e)', () => {
     await http.post('/auth/refresh').send({ refreshToken }).expect(401);
   });
 
+  it('lets a renter without a verified licence book only low-speed EVs', async () => {
+    const scooter = {
+      make: 'Breeze',
+      model: 'Lite',
+      year: 2025,
+      color: 'White',
+      pricePerHour: 40,
+      pricePerDay: 349,
+      seats: 1,
+      fuelType: 'Electric',
+      transmission: 'Automatic',
+      vehicleKind: 'TWO_WHEELER',
+      registrationType: 'LOW_SPEED_EV',
+      helmetIncluded: true,
+    };
+    await http
+      .post('/vehicles')
+      .set(auth(merchantToken))
+      .send({ ...scooter, licensePlate: 'MH12ZZ0001' })
+      .expect(400);
+    await http
+      .post('/vehicles')
+      .set(auth(merchantToken))
+      .send({ ...scooter, helmetIncluded: undefined })
+      .expect(400);
+    const created = await http.post('/vehicles').set(auth(merchantToken)).send(scooter).expect(201);
+    expect(created.body.licensePlate).toBeNull();
+    expect(created.body.requiresLicence).toBe(false);
+
+    const lowSpeed = await http
+      .get('/vehicles')
+      .query({ registrationType: 'LOW_SPEED_EV' })
+      .expect(200);
+    expect(lowSpeed.body.map((v: any) => v.id)).toEqual([created.body.id]);
+    expect(lowSpeed.body[0].helmetIncluded).toBe(true);
+
+    const nearby = await http
+      .get('/vehicles')
+      .query({ registrationType: 'LOW_SPEED_EV', latitude: 18.52, longitude: 73.85, radiusKm: 10 })
+      .expect(200);
+    expect(nearby.body.map((v: any) => v.id)).toEqual([created.body.id]);
+
+    const unverified = await login('+919855555555', 'RENTER');
+    const blocked = await http
+      .post('/bookings')
+      .set(auth(unverified.token))
+      .send({ vehicleId, startDate: at(30), endDate: at(31) })
+      .expect(403);
+    expect(blocked.body.message).toContain('Verify your driving licence');
+
+    const ok = await http
+      .post('/bookings')
+      .set(auth(unverified.token))
+      .send({ vehicleId: created.body.id, startDate: at(30), endDate: at(31) })
+      .expect(201);
+    expect(ok.body.vehicle.registrationType).toBe('LOW_SPEED_EV');
+
+    // The type is frozen while that booking is upcoming.
+    await http
+      .patch(`/vehicles/${created.body.id}`)
+      .set(auth(merchantToken))
+      .send({ registrationType: 'REGISTERED', licensePlate: 'MH12ZZ0002' })
+      .expect(409);
+  });
+
   it('health check reports the database', async () => {
     const res = await http.get('/health').expect(200);
     expect(res.body.database).toBe('up');

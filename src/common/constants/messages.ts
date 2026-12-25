@@ -34,6 +34,13 @@ export const ERROR_MESSAGES = {
   VEHICLE_NOT_FOUND: 'Vehicle not found',
   VEHICLE_LICENSE_EXISTS: 'Vehicle with this license plate already exists',
   VEHICLE_UNAUTHORIZED: 'You can only manage your own vehicles',
+  VEHICLE_PLATE_REQUIRED: 'Enter the number plate. Only low-speed EVs can be listed without one.',
+  VEHICLE_LOW_SPEED_NO_PLATE: 'A low-speed EV has no number plate. Leave the number plate empty.',
+  VEHICLE_LOW_SPEED_TWO_WHEELER: 'Only electric two-wheelers can be listed as low-speed EVs.',
+  VEHICLE_LOW_SPEED_ELECTRIC: 'A low-speed EV must be electric. Set the fuel type to Electric.',
+  VEHICLE_HELMET_REQUIRED: 'Say whether a helmet is included with this two-wheeler.',
+  VEHICLE_TYPE_CHANGE_BLOCKED:
+    'This vehicle has upcoming bookings, so its type or number plate can’t change until they finish.',
   VEHICLE_HAS_BOOKINGS:
     'This vehicle has bookings and cannot be deleted. Mark it as unavailable instead to hide it from renters.',
 
@@ -63,6 +70,8 @@ export const ERROR_MESSAGES = {
     'This trip has already started. Mark it completed instead of cancelling it.',
   BOOKING_STATUS_CHANGED: 'This booking was updated by someone else. Please refresh and try again.',
   BOOKING_VIEW_UNAUTHORIZED: 'You can only view your own bookings',
+  BOOKING_LICENCE_REQUIRED:
+    'Verify your driving licence to book vehicles with a number plate. Low-speed EVs don’t need one.',
   BOOKING_LICENSE_EXPIRES:
     'Your driving licence expires before the end of this booking. Please update your KYC with a valid licence.',
   ACCOUNT_DELETE_NOT_ALLOWED:

@@ -79,6 +79,21 @@ enum DeletionRequestStatus {
   WITHDRAWN
 }
 
+// What kind of vehicle a listing is. Helmet info applies to two-wheelers only.
+enum VehicleKind {
+  CAR
+  TWO_WHEELER
+}
+
+// Whether the vehicle is registered (has a number plate, so the renter needs a
+// verified driving licence) or a low-speed EV. Under the Central Motor Vehicles
+// Rules, electric two-wheelers up to 250 W, 60 kg and 25 km/h are not motor
+// vehicles, so they need no registration and no driving licence.
+enum VehicleRegistration {
+  REGISTERED
+  LOW_SPEED_EV
+}
+
 enum KYCStatus {
   PENDING
   APPROVED
@@ -164,7 +179,13 @@ model Vehicle {
   model        String
   year         Int
   color        String
-  licensePlate String @unique
+  // Required for REGISTERED vehicles, always null for LOW_SPEED_EV.
+  licensePlate String? @unique
+
+  vehicleKind      VehicleKind         @default(CAR)
+  registrationType VehicleRegistration @default(REGISTERED)
+  // Two-wheelers only: true = a helmet comes with the rental. Null for cars.
+  helmetIncluded   Boolean?
 
   // Rental information
   pricePerHour Decimal @db.Decimal(10, 2)
@@ -194,6 +215,7 @@ model Vehicle {
 
   @@index([merchantId])
   @@index([isAvailable])
+  @@index([registrationType])
 }
 
 model Booking {
