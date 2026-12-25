@@ -2,6 +2,7 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -152,8 +153,7 @@ model User {
   deletionRequests   AccountDeletionRequest[] @relation("DeletionRequests")
   deletionReviews    AccountDeletionRequest[] @relation("DeletionReviews")
 
-  @@index([email])
-  @@index([phone])
+  // email and phone are already indexed by their unique constraints.
   @@index([role])
 }
 
@@ -165,8 +165,8 @@ model RefreshToken {
   expiresAt DateTime
   createdAt DateTime @default(now())
 
+  // token is already indexed by its unique constraint.
   @@index([userId])
-  @@index([token])
 }
 
 model Vehicle {
@@ -213,8 +213,9 @@ model Vehicle {
   // Relations
   bookings Booking[]
 
-  @@index([merchantId])
-  @@index([isAvailable])
+  // Merchant's own list and the public list are both newest first.
+  @@index([merchantId, createdAt])
+  @@index([isAvailable, createdAt])
   @@index([registrationType])
 }
 
@@ -297,10 +298,13 @@ model Booking {
   payments Payment[]
   invoices Invoice[]
 
-  @@index([renterId])
-  @@index([merchantId])
-  @@index([vehicleId])
-  @@index([status])
+  // Renter's and merchant's booking lists are newest first.
+  @@index([renterId, createdAt])
+  @@index([merchantId, createdAt])
+  @@index([vehicleId, startDate])
+  // Date search ("which cars are free from X to Y"): finds the active bookings
+  // overlapping the window from the index alone.
+  @@index([status, endDate, startDate, vehicleId])
   @@index([startDate, endDate])
   @@index([responseDeadline])
   @@index([source, merchantId])
@@ -358,7 +362,8 @@ model Message {
 
   createdAt DateTime @default(now())
 
-  @@index([bookingId])
+  // A booking's chat, oldest first.
+  @@index([bookingId, createdAt])
   @@index([senderId])
   @@index([receiverId])
   @@index([createdAt])
@@ -407,7 +412,7 @@ model SystemConfig {
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
 
-  @@index([key])
+  // key is already indexed by its unique constraint.
 }
 
 model KYC {
@@ -424,7 +429,7 @@ model KYC {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  @@index([userId])
+  // userId is already indexed by its unique constraint.
   @@index([status])
 }
 

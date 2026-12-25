@@ -66,6 +66,29 @@ describe('UsersService.approveLicense', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
+
+  it('refuses to approve a renter whose licence has expired', async () => {
+    const adminId = randomUUID();
+    const targetUserId = randomUUID();
+    const prisma = {
+      user: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValueOnce({ id: adminId, role: Role.ADMIN })
+          .mockResolvedValueOnce({ id: targetUserId, role: Role.RENTER }),
+        update: jest.fn(),
+      },
+      kYC: {
+        findUnique: jest.fn().mockResolvedValue({ licenseExpiryDate: new Date(Date.now() - 1000) }),
+      },
+    } as any;
+    const service = new UsersService(prisma, {} as any, { buildPublicUrl: jest.fn() } as any);
+
+    await expect(
+      service.approveLicense(adminId, targetUserId, { status: LicenseStatus.APPROVED }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
 });
 
 describe('UsersService.updateProfile', () => {

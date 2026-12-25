@@ -787,7 +787,7 @@ export type $AccountDeletionRequestPayload<ExtArgs extends runtime.Types.Extensi
 export type AccountDeletionRequestGetPayload<S extends boolean | null | undefined | AccountDeletionRequestDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$AccountDeletionRequestPayload, S>
 
 export type AccountDeletionRequestCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> =
-  Omit<AccountDeletionRequestFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+  Omit<AccountDeletionRequestFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
     select?: AccountDeletionRequestCountAggregateInputType | true
   }
 
@@ -1238,6 +1238,7 @@ export type AccountDeletionRequestFindUniqueArgs<ExtArgs extends runtime.Types.E
    * Filter, which AccountDeletionRequest to fetch.
    */
   where: Prisma.AccountDeletionRequestWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1260,6 +1261,7 @@ export type AccountDeletionRequestFindUniqueOrThrowArgs<ExtArgs extends runtime.
    * Filter, which AccountDeletionRequest to fetch.
    */
   where: Prisma.AccountDeletionRequestWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1312,6 +1314,7 @@ export type AccountDeletionRequestFindFirstArgs<ExtArgs extends runtime.Types.Ex
    * Filter by unique combinations of AccountDeletionRequests.
    */
   distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1364,6 +1367,7 @@ export type AccountDeletionRequestFindFirstOrThrowArgs<ExtArgs extends runtime.T
    * Filter by unique combinations of AccountDeletionRequests.
    */
   distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1411,6 +1415,7 @@ export type AccountDeletionRequestFindManyArgs<ExtArgs extends runtime.Types.Ext
    */
   skip?: number
   distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1433,6 +1438,7 @@ export type AccountDeletionRequestCreateArgs<ExtArgs extends runtime.Types.Exten
    * The data needed to create a AccountDeletionRequest.
    */
   data: Prisma.XOR<Prisma.AccountDeletionRequestCreateInput, Prisma.AccountDeletionRequestUncheckedCreateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1493,6 +1499,7 @@ export type AccountDeletionRequestUpdateArgs<ExtArgs extends runtime.Types.Exten
    * Choose, which AccountDeletionRequest to update.
    */
   where: Prisma.AccountDeletionRequestWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1571,6 +1578,7 @@ export type AccountDeletionRequestUpsertArgs<ExtArgs extends runtime.Types.Exten
    * In case the AccountDeletionRequest was found with the provided `where` argument, update it with this data.
    */
   update: Prisma.XOR<Prisma.AccountDeletionRequestUpdateInput, Prisma.AccountDeletionRequestUncheckedUpdateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1593,6 +1601,7 @@ export type AccountDeletionRequestDeleteArgs<ExtArgs extends runtime.Types.Exten
    * Filter which AccountDeletionRequest to delete.
    */
   where: Prisma.AccountDeletionRequestWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**

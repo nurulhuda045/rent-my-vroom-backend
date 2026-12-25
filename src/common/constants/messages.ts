@@ -23,6 +23,8 @@ export const ERROR_MESSAGES = {
   KYC_NOT_FOUND: 'KYC not found',
   KYC_ALREADY_SUBMITTED: 'KYC already submitted',
   KYC_NOT_PENDING: 'KYC is not pending',
+  KYC_LICENCE_EXPIRED:
+    'This driving licence has expired, so it can’t be approved. Reject it and ask for a valid one.',
   KYC_ONLY_FOR_RENTERS: 'KYC is only for renters',
   KYC_PROFILE_INCOMPLETE: 'Please complete your profile first',
 

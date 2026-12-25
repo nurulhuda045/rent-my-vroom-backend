@@ -644,7 +644,7 @@ export type $KYCPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 export type KYCGetPayload<S extends boolean | null | undefined | KYCDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$KYCPayload, S>
 
 export type KYCCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> =
-  Omit<KYCFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+  Omit<KYCFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
     select?: KYCCountAggregateInputType | true
   }
 
@@ -1096,6 +1096,7 @@ export type KYCFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Filter, which KYC to fetch.
    */
   where: Prisma.KYCWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1118,6 +1119,7 @@ export type KYCFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.In
    * Filter, which KYC to fetch.
    */
   where: Prisma.KYCWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1170,6 +1172,7 @@ export type KYCFindFirstArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    * Filter by unique combinations of KYCS.
    */
   distinct?: Prisma.KYCScalarFieldEnum | Prisma.KYCScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1222,6 +1225,7 @@ export type KYCFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Filter by unique combinations of KYCS.
    */
   distinct?: Prisma.KYCScalarFieldEnum | Prisma.KYCScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1269,6 +1273,7 @@ export type KYCFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   skip?: number
   distinct?: Prisma.KYCScalarFieldEnum | Prisma.KYCScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1291,6 +1296,7 @@ export type KYCCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * The data needed to create a KYC.
    */
   data: Prisma.XOR<Prisma.KYCCreateInput, Prisma.KYCUncheckedCreateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1351,6 +1357,7 @@ export type KYCUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * Choose, which KYC to update.
    */
   where: Prisma.KYCWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1429,6 +1436,7 @@ export type KYCUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * In case the KYC was found with the provided `where` argument, update it with this data.
    */
   update: Prisma.XOR<Prisma.KYCUpdateInput, Prisma.KYCUncheckedUpdateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1451,6 +1459,7 @@ export type KYCDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * Filter which KYC to delete.
    */
   where: Prisma.KYCWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
