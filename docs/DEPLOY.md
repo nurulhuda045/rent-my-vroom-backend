@@ -17,6 +17,30 @@ secrets is done by you.
   up its compute allowance. Render's own free Postgres is deleted after 30
   days, so it isn't used here.
 
+## Keeping the free server awake
+
+`GET /ping` answers `ok` straight away, without touching the database, and
+needs no sign-in and has no rate limit. Point a free uptime monitor at it so
+the Render service never sits idle for 15 minutes:
+
+- **UptimeRobot** (uptimerobot.com): *Add New Monitor* → type *HTTP(s)* →
+  URL `https://<your-service>.onrender.com/ping` → interval 5 minutes. It also
+  emails you if the API goes down.
+- **cron-job.org**: *Create cronjob* → URL
+  `https://<your-service>.onrender.com/ping` → every 10 minutes.
+
+Use `/ping`, not `/health`: `/health` queries the database on every call, so
+Neon would never pause.
+
+One server kept awake all month uses about 744 of Render's 750 free hours, so
+a second free service on the same account would run out.
+
+While the API is awake, the job that releases unpaid or unanswered bookings
+still reads the database every minute, so Neon stays awake too. Neon's free
+plan has 100 compute hours a month, about 400 hours at the smallest size, so a
+database kept awake all month stops after about 16 days. Check the usage in
+Neon's dashboard, or move to a paid plan before launch.
+
 ## Steps
 
 1. **Neon:** sign up at neon.com, create a project (pick the region closest to

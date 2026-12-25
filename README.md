@@ -321,7 +321,11 @@ first admin, is in **[docs/DEPLOY.md](docs/DEPLOY.md)**. In short:
 3. Each deploy builds the `Dockerfile`, runs `prisma migrate deploy`, and starts
    the API. It's live when `https://<service>.onrender.com/health` answers
    `{"status":"ok","database":"up"}`.
-4. Give that URL to the renter app (`API_BASE_URL`), the merchant portal
+4. To stop the free service sleeping, point an uptime monitor (UptimeRobot,
+   cron-job.org) at `https://<service>.onrender.com/ping` every 5 to 10
+   minutes. Details and the database trade-off are in
+   [docs/DEPLOY.md](docs/DEPLOY.md#keeping-the-free-server-awake).
+5. Give that URL to the renter app (`API_BASE_URL`), the merchant portal
    (`BACKEND_API_BASE_URL`) and the admin dashboard (`VITE_API_BASE_URL`), and
    add the two web apps' addresses to `FRONTEND_URLS`.
 
@@ -364,6 +368,7 @@ Full request and response schemas are in Swagger at `/api`. Integration guides:
 | `/admin` | Dashboard, users, KYC review, deletion requests, vehicles, bookings, reviews, messages, CSV exports |
 | `/whatsapp` | Meta webhook |
 | `/health` | Liveness and database check |
+| `/ping` | Keep-alive for an uptime monitor: plain `ok`, no database (see [docs/DEPLOY.md](docs/DEPLOY.md#keeping-the-free-server-awake)) |
 
 ## Project structure
 

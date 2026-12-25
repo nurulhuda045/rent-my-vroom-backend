@@ -169,6 +169,16 @@ describeE2E('Merchant flow (e2e)', () => {
   });
 
   describe('responses', () => {
+    it('answers the keep-alive ping with plain text, no sign-in, no rate limit', async () => {
+      for (let i = 0; i < 3; i++) {
+        const res = await http.get('/ping').expect(200);
+        expect(res.text).toBe('ok');
+        expect(res.headers['content-type']).toMatch(/^text\/plain/);
+        expect(res.headers['cache-control']).toBe('no-store');
+      }
+      await request(app.getHttpServer()).head('/ping').expect(200);
+    });
+
     it('are gzipped for clients that accept it', async () => {
       const res = await http.get('/vehicles').set('Accept-Encoding', 'gzip').expect(200);
       expect(res.headers['content-encoding']).toBe('gzip');

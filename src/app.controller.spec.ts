@@ -19,4 +19,12 @@ describe('AppController', () => {
 
     await expect(controller.getHealth()).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+
+  it('answers the keep-alive ping without touching the database', () => {
+    const prisma = { $queryRaw: jest.fn() } as any;
+    const controller = new AppController(prisma);
+
+    expect(controller.ping()).toBe('ok');
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
 });
