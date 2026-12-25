@@ -36,7 +36,7 @@ truth for all three apps.
 
 **Sign-in and accounts**
 - Phone number sign-in with one-time codes sent over WhatsApp; JWT access tokens with rotating refresh tokens.
-- Three roles (`RENTER`, `MERCHANT`, `ADMIN`) with role-based guards on every route.
+- Three roles (`RENTER`, `MERCHANT`, `ADMIN`). Signed-in routes check the JWT and, where a route is limited to a role, the role. Vehicle search and details and a merchant's reviews are public.
 - Step-by-step registration: phone verified → profile completed → KYC submitted → KYC approved.
 - Renters can delete their own account. Merchants send a deletion request that an admin approves or rejects with a note; approval is blocked while the merchant has open bookings.
 
@@ -60,7 +60,7 @@ truth for all three apps.
 - Listed prices are tax-inclusive. Every booking carries a `priceBreakup` (base amount + GST lines); the default is 18% split as CGST + SGST, configurable to IGST or a single tax.
 - The Routrip platform fee (default 15%) is taken from the merchant's side on the full amount the renter pays, and stored as `commissionAmount` and `merchantPayout`.
 - Tax invoices are numbered per financial year (for example `RTP/2026-27/000001`), available as JSON and printable HTML, plus a merchant statement.
-- Tax rate, split, fee and cancellation window are admin settings (`/system-config`) that change without a deploy and are frozen on each booking when it's made.
+- Tax rate, split, fee and cancellation window are admin settings (`/system-config`) that change without a deploy. Tax and fee rates are frozen on each booking when it's made; the cancellation window in force when the renter cancels is the one that applies.
 
 **Messaging, reviews and notifications**
 - Chat between renter and merchant on each booking.
@@ -69,7 +69,7 @@ truth for all three apps.
 
 **Production hardening**
 - Rate limits per IP, per phone number and per refresh token (stricter on sign-in routes).
-- Production refuses to start with the test login code, weak JWT secrets, missing storage settings, or the mock gateway without an explicit opt-in.
+- Production refuses to start with weak or matching JWT secrets, missing storage settings, a short `TRUSTED_PROXY_KEY`, or the mock gateway without an explicit opt-in. A `TEST_OTP` left set in production is ignored, with an error in the log.
 - CORS restricted to `FRONTEND_URLS` in production, gzip responses, health check at `/health`, Swagger at `/api` (off in production unless enabled).
 
 ## Tech stack
@@ -219,7 +219,7 @@ secrets.
 | `OTP_EXPIRY_MINUTES` | no | `5` | Code lifetime |
 | `OTP_MAX_ATTEMPTS` | no | `3` | Tries per code |
 | `OTP_RESEND_COOLDOWN_SECONDS` | no | `30` | Wait before resending |
-| `TEST_OTP` | dev only | `123456` | Shared code that signs in any phone. **Ignored in production**, and production refuses to start with it set |
+| `TEST_OTP` | dev only | `123456` | Shared code that signs in any phone. **Ignored in production** (an error is logged) |
 
 ### Storage and email
 
