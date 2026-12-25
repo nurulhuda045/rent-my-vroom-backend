@@ -1380,7 +1380,7 @@ export type $VehiclePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type VehicleGetPayload<S extends boolean | null | undefined | VehicleDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$VehiclePayload, S>
 
 export type VehicleCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> =
-  Omit<VehicleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+  Omit<VehicleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
     select?: VehicleCountAggregateInputType | true
   }
 
@@ -1844,6 +1844,7 @@ export type VehicleFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Filter, which Vehicle to fetch.
    */
   where: Prisma.VehicleWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1866,6 +1867,7 @@ export type VehicleFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extension
    * Filter, which Vehicle to fetch.
    */
   where: Prisma.VehicleWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1918,6 +1920,7 @@ export type VehicleFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Filter by unique combinations of Vehicles.
    */
   distinct?: Prisma.VehicleScalarFieldEnum | Prisma.VehicleScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1970,6 +1973,7 @@ export type VehicleFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions
    * Filter by unique combinations of Vehicles.
    */
   distinct?: Prisma.VehicleScalarFieldEnum | Prisma.VehicleScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -2017,6 +2021,7 @@ export type VehicleFindManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   skip?: number
   distinct?: Prisma.VehicleScalarFieldEnum | Prisma.VehicleScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -2039,6 +2044,7 @@ export type VehicleCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * The data needed to create a Vehicle.
    */
   data: Prisma.XOR<Prisma.VehicleCreateInput, Prisma.VehicleUncheckedCreateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -2099,6 +2105,7 @@ export type VehicleUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Choose, which Vehicle to update.
    */
   where: Prisma.VehicleWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -2177,6 +2184,7 @@ export type VehicleUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * In case the Vehicle was found with the provided `where` argument, update it with this data.
    */
   update: Prisma.XOR<Prisma.VehicleUpdateInput, Prisma.VehicleUncheckedUpdateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -2199,6 +2207,7 @@ export type VehicleDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Filter which Vehicle to delete.
    */
   where: Prisma.VehicleWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**

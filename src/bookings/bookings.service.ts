@@ -31,6 +31,20 @@ import { computePriceBreakup } from '../pricing/pricing';
 
 type TxClient = Prisma.TransactionClient;
 
+/** Raw aggregate row; Postgres returns sums as numeric and counts as bigint. */
+type MerchantStatsRow = Record<
+  | 'currentMonthEarnings'
+  | 'totalEarnings'
+  | 'onlineEarnings'
+  | 'offlineEarnings'
+  | 'offlineAmountCollected'
+  | 'onlineServiceFee'
+  | 'onlinePayout'
+  | 'activeBookingsCount'
+  | 'totalBookingsCount',
+  unknown
+>;
+
 /** Contact details a renter sees for the merchant on their own booking. */
 const BOOKING_MERCHANT_FIELDS = {
   id: true,
@@ -94,20 +108,26 @@ export class BookingsService {
    * breakup and whether the dates are free. Does not hold the car.
    */
   async quote(vehicleId: string, start: string, end: string) {
-    const vehicle = await this.prisma.vehicle.findUnique({ where: { id: vehicleId } });
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    // Independent reads, run together (one round trip instead of three).
+    const [vehicle, overlapping, rates] = await Promise.all([
+      this.prisma.vehicle.findUnique({
+        where: { id: vehicleId },
+        select: { pricePerDay: true, isAvailable: true },
+      }),
+      this.findOverlappingBooking(vehicleId, startDate, endDate),
+      this.pricingService.getRates(),
+    ]);
     if (!vehicle) {
       throw new NotFoundException(ERROR_MESSAGES.VEHICLE_NOT_FOUND);
     }
-    const startDate = new Date(start);
-    const endDate = new Date(end);
     if (endDate <= startDate) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
 
     const days = this.rentalDays(startDate, endDate);
     const total = Number(vehicle.pricePerDay) * days;
-    const overlapping = await this.findOverlappingBooking(vehicleId, startDate, endDate);
-    const rates = await this.pricingService.getRates();
 
     return {
       vehicleId,
@@ -302,15 +322,22 @@ export class BookingsService {
    * Single booking, visible only to its renter or its merchant.
    */
   async findOneForUser(bookingId: string, userId: string) {
-    const booking = await this.prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: {
-        review: true,
-        vehicle: true,
-        merchant: { select: BOOKING_MERCHANT_FIELDS },
-        renter: { select: BOOKING_RENTER_FIELDS },
-      },
-    });
+    // The unread count is read alongside the booking (one round trip, not
+    // two); it is only returned after the access check below passes.
+    const [booking, unreadMessages] = await Promise.all([
+      this.prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          review: true,
+          vehicle: true,
+          merchant: { select: BOOKING_MERCHANT_FIELDS },
+          renter: { select: BOOKING_RENTER_FIELDS },
+        },
+      }),
+      this.prisma.message.count({
+        where: { bookingId, receiverId: userId, isRead: false },
+      }),
+    ]);
 
     if (!booking) {
       throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
@@ -321,10 +348,6 @@ export class BookingsService {
     if (!isRenter && (!isMerchant || booking.paymentStatus === BookingPaymentStatus.UNPAID)) {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
     }
-
-    const unreadMessages = await this.prisma.message.count({
-      where: { bookingId, receiverId: userId, isRead: false },
-    });
 
     return { ...(await this.withBreakup(presentMerchant(booking))), unreadMessages };
   }
@@ -819,89 +842,47 @@ export class BookingsService {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const earningStatuses = {
-      in: [BookingStatus.ACCEPTED, BookingStatus.COMPLETED],
-    };
-
-    const [
-      currentMonthEarnings,
-      totalEarnings,
-      activeBookingsCount,
-      totalBookingsCount,
-      onlineEarnings,
-      offlineEarnings,
-      offlineCollected,
-      onlineSettlement,
-    ] = await Promise.all([
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          status: earningStatuses,
-          startDate: { gte: startOfMonth },
-        },
-        _sum: { totalPrice: true },
-      }),
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          status: BookingStatus.COMPLETED,
-        },
-        _sum: { totalPrice: true },
-      }),
-      this.prisma.booking.count({
-        where: {
-          merchantId,
-          status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
-          ...VISIBLE_TO_MERCHANT,
-        },
-      }),
-      this.prisma.booking.count({
-        where: { merchantId, ...VISIBLE_TO_MERCHANT },
-      }),
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          source: BookingSource.ONLINE,
-          status: BookingStatus.COMPLETED,
-        },
-        _sum: { totalPrice: true },
-      }),
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          source: BookingSource.OFFLINE,
-          status: BookingStatus.COMPLETED,
-        },
-        _sum: { totalPrice: true },
-      }),
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          source: BookingSource.OFFLINE,
-        },
-        _sum: { amountCollected: true },
-      }),
-      this.prisma.booking.aggregate({
-        where: {
-          merchantId,
-          source: BookingSource.ONLINE,
-          status: BookingStatus.COMPLETED,
-        },
-        _sum: { commissionAmount: true, merchantPayout: true },
-      }),
-    ]);
+    // One pass over the merchant's bookings (index on merchantId) instead of
+    // eight separate aggregate queries. "Visible" matches VISIBLE_TO_MERCHANT:
+    // unpaid online requests are hidden from the merchant.
+    const [row] = await this.prisma.$queryRaw<MerchantStatsRow[]>(Prisma.sql`
+      SELECT
+        COALESCE(SUM("totalPrice") FILTER (
+          WHERE status IN ('ACCEPTED', 'COMPLETED') AND "startDate" >= ${startOfMonth}
+        ), 0) AS "currentMonthEarnings",
+        COALESCE(SUM("totalPrice") FILTER (WHERE status = 'COMPLETED'), 0) AS "totalEarnings",
+        COALESCE(SUM("totalPrice") FILTER (
+          WHERE source = 'ONLINE' AND status = 'COMPLETED'
+        ), 0) AS "onlineEarnings",
+        COALESCE(SUM("totalPrice") FILTER (
+          WHERE source = 'OFFLINE' AND status = 'COMPLETED'
+        ), 0) AS "offlineEarnings",
+        COALESCE(SUM("amountCollected") FILTER (WHERE source = 'OFFLINE'), 0) AS "offlineAmountCollected",
+        COALESCE(SUM("commissionAmount") FILTER (
+          WHERE source = 'ONLINE' AND status = 'COMPLETED'
+        ), 0) AS "onlineServiceFee",
+        COALESCE(SUM("merchantPayout") FILTER (
+          WHERE source = 'ONLINE' AND status = 'COMPLETED'
+        ), 0) AS "onlinePayout",
+        COUNT(*) FILTER (
+          WHERE status IN ('PENDING', 'ACCEPTED') AND "paymentStatus" IS DISTINCT FROM 'UNPAID'
+        ) AS "activeBookingsCount",
+        COUNT(*) FILTER (WHERE "paymentStatus" IS DISTINCT FROM 'UNPAID') AS "totalBookingsCount"
+      FROM "Booking"
+      WHERE "merchantId" = ${merchantId}::uuid
+    `);
 
     return {
-      currentMonthEarnings: Number(currentMonthEarnings._sum.totalPrice || 0),
-      totalEarnings: Number(totalEarnings._sum.totalPrice || 0),
-      onlineEarnings: Number(onlineEarnings._sum.totalPrice || 0),
-      offlineEarnings: Number(offlineEarnings._sum.totalPrice || 0),
-      offlineAmountCollected: Number(offlineCollected._sum.amountCollected || 0),
+      currentMonthEarnings: Number(row?.currentMonthEarnings ?? 0),
+      totalEarnings: Number(row?.totalEarnings ?? 0),
+      onlineEarnings: Number(row?.onlineEarnings ?? 0),
+      offlineEarnings: Number(row?.offlineEarnings ?? 0),
+      offlineAmountCollected: Number(row?.offlineAmountCollected ?? 0),
       // Platform service fee on completed online bookings, and what's left for the merchant
-      onlineServiceFee: Number(onlineSettlement._sum.commissionAmount || 0),
-      onlinePayout: Number(onlineSettlement._sum.merchantPayout || 0),
-      activeBookingsCount,
-      totalBookingsCount,
+      onlineServiceFee: Number(row?.onlineServiceFee ?? 0),
+      onlinePayout: Number(row?.onlinePayout ?? 0),
+      activeBookingsCount: Number(row?.activeBookingsCount ?? 0),
+      totalBookingsCount: Number(row?.totalBookingsCount ?? 0),
     };
   }
 
@@ -934,6 +915,8 @@ export class BookingsService {
           { paymentDueAt: { gt: new Date() } },
         ],
       },
+      // Callers only need to know whether one exists.
+      select: { id: true },
     });
   }
 

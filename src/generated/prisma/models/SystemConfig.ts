@@ -398,7 +398,7 @@ export type $SystemConfigPayload<ExtArgs extends runtime.Types.Extensions.Intern
 export type SystemConfigGetPayload<S extends boolean | null | undefined | SystemConfigDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$SystemConfigPayload, S>
 
 export type SystemConfigCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> =
-  Omit<SystemConfigFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+  Omit<SystemConfigFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
     select?: SystemConfigCountAggregateInputType | true
   }
 
@@ -839,6 +839,7 @@ export type SystemConfigFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.
    * Filter, which SystemConfig to fetch.
    */
   where: Prisma.SystemConfigWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -857,6 +858,7 @@ export type SystemConfigFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Exte
    * Filter, which SystemConfig to fetch.
    */
   where: Prisma.SystemConfigWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -905,6 +907,7 @@ export type SystemConfigFindFirstArgs<ExtArgs extends runtime.Types.Extensions.I
    * Filter by unique combinations of SystemConfigs.
    */
   distinct?: Prisma.SystemConfigScalarFieldEnum | Prisma.SystemConfigScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -953,6 +956,7 @@ export type SystemConfigFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Exten
    * Filter by unique combinations of SystemConfigs.
    */
   distinct?: Prisma.SystemConfigScalarFieldEnum | Prisma.SystemConfigScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -996,6 +1000,7 @@ export type SystemConfigFindManyArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   skip?: number
   distinct?: Prisma.SystemConfigScalarFieldEnum | Prisma.SystemConfigScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1014,6 +1019,7 @@ export type SystemConfigCreateArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * The data needed to create a SystemConfig.
    */
   data: Prisma.XOR<Prisma.SystemConfigCreateInput, Prisma.SystemConfigUncheckedCreateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1066,6 +1072,7 @@ export type SystemConfigUpdateArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Choose, which SystemConfig to update.
    */
   where: Prisma.SystemConfigWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1136,6 +1143,7 @@ export type SystemConfigUpsertArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * In case the SystemConfig was found with the provided `where` argument, update it with this data.
    */
   update: Prisma.XOR<Prisma.SystemConfigUpdateInput, Prisma.SystemConfigUncheckedUpdateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1154,6 +1162,7 @@ export type SystemConfigDeleteArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Filter which SystemConfig to delete.
    */
   where: Prisma.SystemConfigWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**

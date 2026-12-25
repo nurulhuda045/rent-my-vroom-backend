@@ -485,7 +485,7 @@ export type $OTPPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 export type OTPGetPayload<S extends boolean | null | undefined | OTPDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$OTPPayload, S>
 
 export type OTPCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> =
-  Omit<OTPFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+  Omit<OTPFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
     select?: OTPCountAggregateInputType | true
   }
 
@@ -929,6 +929,7 @@ export type OTPFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Filter, which OTP to fetch.
    */
   where: Prisma.OTPWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -947,6 +948,7 @@ export type OTPFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.In
    * Filter, which OTP to fetch.
    */
   where: Prisma.OTPWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -995,6 +997,7 @@ export type OTPFindFirstArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    * Filter by unique combinations of OTPS.
    */
   distinct?: Prisma.OTPScalarFieldEnum | Prisma.OTPScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1043,6 +1046,7 @@ export type OTPFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Filter by unique combinations of OTPS.
    */
   distinct?: Prisma.OTPScalarFieldEnum | Prisma.OTPScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1086,6 +1090,7 @@ export type OTPFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   skip?: number
   distinct?: Prisma.OTPScalarFieldEnum | Prisma.OTPScalarFieldEnum[]
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1104,6 +1109,7 @@ export type OTPCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * The data needed to create a OTP.
    */
   data: Prisma.XOR<Prisma.OTPCreateInput, Prisma.OTPUncheckedCreateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1156,6 +1162,7 @@ export type OTPUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * Choose, which OTP to update.
    */
   where: Prisma.OTPWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1226,6 +1233,7 @@ export type OTPUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * In case the OTP was found with the provided `where` argument, update it with this data.
    */
   update: Prisma.XOR<Prisma.OTPUpdateInput, Prisma.OTPUncheckedUpdateInput>
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**
@@ -1244,6 +1252,7 @@ export type OTPDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    * Filter which OTP to delete.
    */
   where: Prisma.OTPWhereUniqueInput
+  relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
 
 /**

@@ -76,6 +76,7 @@ export class MessagesService {
     // Verify user is part of the booking
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
+      select: { renterId: true, merchantId: true },
     });
 
     if (!booking) {
@@ -100,17 +101,20 @@ export class MessagesService {
       orderBy: { createdAt: 'asc' },
     });
 
-    // Mark messages as read for the current user
-    await this.prisma.message.updateMany({
-      where: {
-        bookingId,
-        receiverId: userId,
-        isRead: false,
-      },
-      data: {
-        isRead: true,
-      },
-    });
+    // Mark messages as read for the current user. Skipped when the chat has
+    // nothing unread for them, which is the usual case when re-opening it.
+    const hasUnread = messages.some((m) => m.receiverId === userId && !m.isRead);
+    if (hasUnread)
+      await this.prisma.message.updateMany({
+        where: {
+          bookingId,
+          receiverId: userId,
+          isRead: false,
+        },
+        data: {
+          isRead: true,
+        },
+      });
 
     return messages;
   }

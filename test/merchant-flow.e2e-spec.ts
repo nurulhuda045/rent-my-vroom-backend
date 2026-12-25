@@ -168,6 +168,14 @@ describeE2E('Merchant flow (e2e)', () => {
     await app?.close();
   });
 
+  describe('responses', () => {
+    it('are gzipped for clients that accept it', async () => {
+      const res = await http.get('/vehicles').set('Accept-Encoding', 'gzip').expect(200);
+      expect(res.headers['content-encoding']).toBe('gzip');
+      expect(res.body).toHaveLength(2);
+    });
+  });
+
   describe('sign-in limits', () => {
     it('limits code sends per phone number, not per address', async () => {
       // Many merchants signing in from one address (the portal's server).
@@ -222,6 +230,18 @@ describeE2E('Merchant flow (e2e)', () => {
       bookingId = await bookAndPay();
       await http.patch(`/bookings/${bookingId}/accept`).set(auth(merchantToken)).expect(200);
 
+      const statsBefore = await http
+        .get('/bookings/merchant/stats')
+        .set(auth(merchantToken))
+        .expect(200);
+      expect(statsBefore.body).toMatchObject({
+        activeBookingsCount: 1,
+        totalBookingsCount: 1,
+        totalEarnings: 0,
+        onlineServiceFee: 0,
+        offlineAmountCollected: 0,
+      });
+
       // A reason is required, and renters can't use the merchant action.
       await http
         .patch(`/bookings/${bookingId}/merchant-cancel`)
@@ -256,6 +276,17 @@ describeE2E('Merchant flow (e2e)', () => {
         .set(auth(merchantToken))
         .expect(200);
       expect(statement.body.totals.bookings).toBe(0);
+
+      const statsAfter = await http
+        .get('/bookings/merchant/stats')
+        .set(auth(merchantToken))
+        .expect(200);
+      expect(statsAfter.body).toMatchObject({
+        activeBookingsCount: 0,
+        totalBookingsCount: 1,
+        currentMonthEarnings: 0,
+        totalEarnings: 0,
+      });
 
       // Cancelling twice is refused.
       await http
