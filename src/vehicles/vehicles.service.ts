@@ -7,7 +7,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateVehicleDto, FindVehiclesQueryDto, UpdateVehicleDto } from './dto/vehicles.dto';
-import { Prisma, Role } from '../generated/prisma/client';
+import {
+  Prisma,
+  Role,
+  Vehicle,
+  VehicleKind,
+  VehicleRegistration,
+} from '../generated/prisma/client';
 import {
   ERROR_MESSAGES,
   SUCCESS_MESSAGES,
@@ -21,12 +27,37 @@ import { UploadsService } from '../uploads/uploads.service';
 
 type VehicleSearchCriteria = {
   isAvailable?: boolean;
+  registrationType?: VehicleRegistration;
+  vehicleKind?: VehicleKind;
   startDate?: Date;
   endDate?: Date;
   latitude?: number;
   longitude?: number;
   radiusKm?: number;
 };
+
+type ListingShapeInput = {
+  vehicleKind?: VehicleKind;
+  registrationType?: VehicleRegistration;
+  licensePlate?: string | null;
+  fuelType?: string;
+  helmetIncluded?: boolean | null;
+};
+
+type ListingShape = {
+  vehicleKind: VehicleKind;
+  registrationType: VehicleRegistration;
+  licensePlate: string | null;
+  helmetIncluded: boolean | null;
+};
+
+/** Adds `requiresLicence`, which the apps use to gate booking. */
+export function withLicenceFlag<T extends { registrationType: VehicleRegistration }>(vehicle: T) {
+  return {
+    ...vehicle,
+    requiresLicence: vehicle.registrationType !== VehicleRegistration.LOW_SPEED_EV,
+  };
+}
 
 type VehicleDistanceRow = {
   id: string;
@@ -44,12 +75,17 @@ export class VehiclesService {
     // Verify user is a merchant
     await this.verifyMerchant(merchantId);
 
+    const shape = this.resolveListingShape(dto);
+
     // Check if license plate already exists
-    await this.checkLicensePlateUnique(dto.licensePlate);
+    if (shape.licensePlate) {
+      await this.checkLicensePlateUnique(shape.licensePlate);
+    }
 
     const vehicle = await this.prisma.vehicle.create({
       data: {
         ...this.mapCreateVehicleAssetKeys(dto, merchantId),
+        ...shape,
         merchantId,
       },
       include: {
@@ -59,19 +95,19 @@ export class VehiclesService {
       },
     });
 
-    return vehicle;
+    return withLicenceFlag(vehicle);
   }
 
   async findAll(query: FindVehiclesQueryDto = {}) {
     const criteria = this.normalizeSearchCriteria(query);
 
     if (this.hasGeoSearch(criteria)) {
-      const results = await this.findAllWithinRadius(criteria);
+      const results = (await this.findAllWithinRadius(criteria)).map(withLicenceFlag);
       const { skip, take } = this.buildPagination(query);
       return take === undefined ? results : results.slice(skip, skip + take);
     }
 
-    return this.prisma.vehicle.findMany({
+    const vehicles = await this.prisma.vehicle.findMany({
       where: this.buildVehicleWhereInput(criteria),
       include: { merchant: { select: PUBLIC_MERCHANT_FIELDS } },
       orderBy: {
@@ -79,6 +115,7 @@ export class VehiclesService {
       },
       ...this.buildPagination(query),
     });
+    return vehicles.map(withLicenceFlag);
   }
 
   /**
@@ -102,7 +139,7 @@ export class VehiclesService {
       },
     });
 
-    return vehicles;
+    return vehicles.map(withLicenceFlag);
   }
 
   async findOne(id: string) {
@@ -134,19 +171,54 @@ export class VehiclesService {
       throw new NotFoundException(ERROR_MESSAGES.VEHICLE_NOT_FOUND);
     }
 
-    return vehicle;
+    return withLicenceFlag(vehicle);
   }
 
   async update(id: string, merchantId: string, dto: UpdateVehicleDto) {
     const vehicle = await this.findVehicleById(id);
     this.verifyOwnership(vehicle.merchantId, merchantId);
 
-    const updated = await this.prisma.vehicle.update({
-      where: { id },
-      data: this.mapUpdateVehicleAssetKeys(dto, merchantId),
+    const shape = this.resolveListingShape(dto, vehicle);
+    const shapeChanged =
+      shape.vehicleKind !== vehicle.vehicleKind ||
+      shape.registrationType !== vehicle.registrationType ||
+      shape.licensePlate !== vehicle.licensePlate;
+
+    if (!shapeChanged) {
+      const updated = await this.prisma.vehicle.update({
+        where: { id },
+        data: { ...this.mapUpdateVehicleAssetKeys(dto, merchantId), ...shape },
+      });
+      return withLicenceFlag(updated);
+    }
+
+    if (shape.licensePlate && shape.licensePlate !== vehicle.licensePlate) {
+      await this.checkLicensePlateUnique(shape.licensePlate);
+    }
+
+    // Renters booked under the old type (e.g. without a licence for a
+    // low-speed EV), so the type is frozen while upcoming trips exist. The
+    // check and the write take the same per-vehicle lock as booking creation,
+    // so a booking can't slip in between them.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
+      const upcoming = await tx.booking.count({
+        where: {
+          vehicleId: id,
+          status: { in: ['PENDING', 'ACCEPTED'] },
+          endDate: { gt: new Date() },
+        },
+      });
+      if (upcoming > 0) {
+        throw new ConflictException(ERROR_MESSAGES.VEHICLE_TYPE_CHANGE_BLOCKED);
+      }
+      return tx.vehicle.update({
+        where: { id },
+        data: { ...this.mapUpdateVehicleAssetKeys(dto, merchantId), ...shape },
+      });
     });
 
-    return updated;
+    return withLicenceFlag(updated);
   }
 
   async remove(id: string, merchantId: string) {
@@ -200,6 +272,48 @@ export class VehiclesService {
     if (existing) {
       throw new ConflictException(ERROR_MESSAGES.VEHICLE_LICENSE_EXISTS);
     }
+  }
+
+  /**
+   * Works out the listing's kind, registration, plate and helmet from the
+   * request (and, on update, the stored vehicle), enforcing:
+   * - LOW_SPEED_EV only for electric two-wheelers, with no number plate;
+   * - REGISTERED vehicles always have a number plate;
+   * - helmet info is required for two-wheelers and null for cars.
+   */
+  private resolveListingShape(input: ListingShapeInput, current?: Vehicle): ListingShape {
+    const vehicleKind = input.vehicleKind ?? current?.vehicleKind ?? VehicleKind.CAR;
+    const registrationType =
+      input.registrationType ?? current?.registrationType ?? VehicleRegistration.REGISTERED;
+    const fuelType = input.fuelType ?? current?.fuelType ?? '';
+    const rawPlate = input.licensePlate !== undefined ? input.licensePlate : current?.licensePlate;
+    const licensePlate = typeof rawPlate === 'string' && rawPlate.trim() ? rawPlate.trim() : null;
+
+    if (registrationType === VehicleRegistration.LOW_SPEED_EV) {
+      if (vehicleKind !== VehicleKind.TWO_WHEELER) {
+        throw new BadRequestException(ERROR_MESSAGES.VEHICLE_LOW_SPEED_TWO_WHEELER);
+      }
+      if (fuelType.trim().toLowerCase() !== 'electric') {
+        throw new BadRequestException(ERROR_MESSAGES.VEHICLE_LOW_SPEED_ELECTRIC);
+      }
+      if (licensePlate) {
+        throw new BadRequestException(ERROR_MESSAGES.VEHICLE_LOW_SPEED_NO_PLATE);
+      }
+    } else if (!licensePlate) {
+      throw new BadRequestException(ERROR_MESSAGES.VEHICLE_PLATE_REQUIRED);
+    }
+
+    let helmetIncluded: boolean | null = null;
+    if (vehicleKind === VehicleKind.TWO_WHEELER) {
+      const helmet =
+        input.helmetIncluded !== undefined ? input.helmetIncluded : current?.helmetIncluded;
+      if (typeof helmet !== 'boolean') {
+        throw new BadRequestException(ERROR_MESSAGES.VEHICLE_HELMET_REQUIRED);
+      }
+      helmetIncluded = helmet;
+    }
+
+    return { vehicleKind, registrationType, licensePlate, helmetIncluded };
   }
 
   /**
@@ -265,6 +379,8 @@ export class VehiclesService {
       // Public listing hides vehicles the merchant has switched off unless
       // the caller explicitly asks for them.
       isAvailable: query.isAvailable ?? true,
+      registrationType: query.registrationType,
+      vehicleKind: query.vehicleKind,
       startDate,
       endDate,
       latitude: query.latitude,
@@ -318,6 +434,12 @@ export class VehiclesService {
       criteria.isAvailable === undefined
         ? Prisma.empty
         : Prisma.sql`AND v."isAvailable" = ${criteria.isAvailable}`;
+    const registrationSql = criteria.registrationType
+      ? Prisma.sql`AND v."registrationType" = ${criteria.registrationType}::"VehicleRegistration"`
+      : Prisma.empty;
+    const kindSql = criteria.vehicleKind
+      ? Prisma.sql`AND v."vehicleKind" = ${criteria.vehicleKind}::"VehicleKind"`
+      : Prisma.empty;
     const bookingsSql =
       criteria.startDate && criteria.endDate
         ? Prisma.sql`
@@ -346,6 +468,8 @@ export class VehiclesService {
           AND CAST(m."latitude" AS double precision) BETWEEN ${bounds.minLatitude} AND ${bounds.maxLatitude}
           AND ${this.buildLongitudeBoundsSql(bounds)}
           ${isAvailableSql}
+          ${registrationSql}
+          ${kindSql}
           ${bookingsSql}
       )
       SELECT id, "distanceKm"
@@ -359,6 +483,8 @@ export class VehiclesService {
     return {
       merchant: { deletedAt: null },
       ...(criteria.isAvailable !== undefined ? { isAvailable: criteria.isAvailable } : {}),
+      ...(criteria.registrationType ? { registrationType: criteria.registrationType } : {}),
+      ...(criteria.vehicleKind ? { vehicleKind: criteria.vehicleKind } : {}),
       ...this.buildAvailabilityWindowWhere(criteria),
     };
   }

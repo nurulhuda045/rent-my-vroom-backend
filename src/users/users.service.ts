@@ -320,7 +320,10 @@ export class UsersService {
           where: { id: vehicle.id },
           data: {
             isAvailable: false,
-            licensePlate: `${vehicle.licensePlate}#deleted-${vehicle.id.slice(0, 8)}`,
+            // Frees the plate for a new listing; low-speed EVs have none.
+            ...(vehicle.licensePlate
+              ? { licensePlate: `${vehicle.licensePlate}#deleted-${vehicle.id.slice(0, 8)}` }
+              : {}),
           },
         });
       }

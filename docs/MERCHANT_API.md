@@ -125,3 +125,26 @@ Request shape:
   template with parameters: first name, vehicle, start date, end date).
 - 409 means the booking changed meanwhile (for example the renter cancelled
   first); reload it.
+
+## Listing types: car or two-wheeler, registered or low-speed EV
+
+`POST /vehicles` and `PATCH /vehicles/:id` take three optional fields:
+
+| Field | Values | Default |
+|---|---|---|
+| `vehicleKind` | `CAR`, `TWO_WHEELER` | `CAR` |
+| `registrationType` | `REGISTERED`, `LOW_SPEED_EV` | `REGISTERED` |
+| `helmetIncluded` | `true`, `false` | `null` |
+
+Rules (400 with a plain message when broken):
+
+- `REGISTERED` needs `licensePlate`.
+- `LOW_SPEED_EV` is only for `TWO_WHEELER` with `fuelType: "Electric"`, and
+  must have no `licensePlate` (send `null` or leave it out). Renters can book
+  these without a verified driving licence.
+- `TWO_WHEELER` needs `helmetIncluded`. For `CAR` it is always stored as `null`.
+- On `PATCH`, the kind, registration type and number plate can't change while
+  the vehicle has pending or accepted bookings that haven't ended (409).
+
+Existing listings were migrated as `CAR` + `REGISTERED`. Responses include
+`requiresLicence`.

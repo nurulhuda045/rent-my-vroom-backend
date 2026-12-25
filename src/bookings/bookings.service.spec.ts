@@ -11,6 +11,7 @@ import {
   KYCStatus,
   LicenseStatus,
   Role,
+  VehicleRegistration,
 } from '../generated/prisma/client';
 import { randomUUID } from 'crypto';
 import { PricingService } from '../pricing/pricing.service';
@@ -309,13 +310,11 @@ describe('BookingsService.cancelBooking', () => {
       startDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
       merchant: { email: 'm@test.com' },
     };
-    prisma.booking.findUnique
-      .mockResolvedValueOnce(stale)
-      .mockResolvedValue({
-        ...stale,
-        status: BookingStatus.CANCELLED,
-        paymentStatus: BookingPaymentStatus.PAID,
-      });
+    prisma.booking.findUnique.mockResolvedValueOnce(stale).mockResolvedValue({
+      ...stale,
+      status: BookingStatus.CANCELLED,
+      paymentStatus: BookingPaymentStatus.PAID,
+    });
 
     await service.cancelBooking(bookingId, renterId);
 
@@ -394,6 +393,87 @@ describe('BookingsService online payment + concurrency', () => {
     await expect(
       service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(5) }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a vehicle with a number plate when the renter licence is not verified', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue({
+      ...approvedRenter(renterId),
+      licenseStatus: LicenseStatus.PENDING,
+    });
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      registrationType: VehicleRegistration.REGISTERED,
+    });
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toThrow('Verify your driving licence to book vehicles with a number plate');
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('lets a renter without a verified licence book a low-speed EV', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue({
+      ...approvedRenter(renterId),
+      licenseStatus: LicenseStatus.REJECTED,
+    });
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      registrationType: VehicleRegistration.LOW_SPEED_EV,
+    });
+    prisma.booking.create.mockResolvedValue({ id: 'b1', merchant: {} });
+
+    await service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) });
+
+    expect(prisma.booking.create).toHaveBeenCalled();
+  });
+
+  it('refuses an unverified renter if the vehicle became registered before the lock', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue({
+      ...approvedRenter(renterId),
+      licenseStatus: LicenseStatus.PENDING,
+    });
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      registrationType: VehicleRegistration.LOW_SPEED_EV,
+    });
+    prisma.vehicle.count.mockImplementation(({ where }: any) =>
+      Promise.resolve(where.registrationType ? 0 : 1),
+    );
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toThrow('Verify your driving licence');
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('ignores licence expiry for a low-speed EV', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(
+      approvedRenter(renterId, {
+        status: KYCStatus.APPROVED,
+        licenseExpiryDate: new Date(inDays(3)),
+      }),
+    );
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      registrationType: VehicleRegistration.LOW_SPEED_EV,
+    });
+    prisma.booking.create.mockResolvedValue({ id: 'b1', merchant: {} });
+
+    await service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(5) });
+
+    expect(prisma.booking.create).toHaveBeenCalled();
   });
 
   it('does not let a merchant accept an unpaid booking', async () => {

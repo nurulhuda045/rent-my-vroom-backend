@@ -8,7 +8,10 @@ import {
   IsInt,
   Max,
   IsDateString,
+  IsEnum,
+  ValidateIf,
 } from 'class-validator';
+import { VehicleKind, VehicleRegistration } from '../../generated/prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 
@@ -55,9 +58,39 @@ export class CreateVehicleDto {
   @IsString()
   color: string;
 
-  @ApiProperty({ example: 'ABC-1234' })
+  @ApiProperty({
+    example: 'KA01AB1234',
+    required: false,
+    description: 'Required for REGISTERED vehicles; leave out (or null) for LOW_SPEED_EV.',
+  })
+  @IsOptional()
   @IsString()
-  licensePlate: string;
+  licensePlate?: string | null;
+
+  @ApiProperty({ enum: VehicleKind, required: false, default: VehicleKind.CAR })
+  @IsOptional()
+  @IsEnum(VehicleKind)
+  vehicleKind?: VehicleKind;
+
+  @ApiProperty({
+    enum: VehicleRegistration,
+    required: false,
+    default: VehicleRegistration.REGISTERED,
+    description:
+      'LOW_SPEED_EV = electric two-wheeler up to 25 km/h with no number plate; bookable without a verified licence.',
+  })
+  @IsOptional()
+  @IsEnum(VehicleRegistration)
+  registrationType?: VehicleRegistration;
+
+  @ApiProperty({
+    required: false,
+    description: 'Two-wheelers only (required for them). Ignored and stored as null for cars.',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsBoolean()
+  helmetIncluded?: boolean | null;
 
   @ApiProperty({ example: 10.5 })
   @IsNumber()
@@ -137,6 +170,40 @@ export class UpdateVehicleDto {
   @IsString()
   color?: string;
 
+  @ApiProperty({
+    example: 'KA01AB1234',
+    required: false,
+    description: 'Required for REGISTERED vehicles; leave out (or null) for LOW_SPEED_EV.',
+  })
+  @IsOptional()
+  @IsString()
+  licensePlate?: string | null;
+
+  @ApiProperty({ enum: VehicleKind, required: false, default: VehicleKind.CAR })
+  @IsOptional()
+  @IsEnum(VehicleKind)
+  vehicleKind?: VehicleKind;
+
+  @ApiProperty({
+    enum: VehicleRegistration,
+    required: false,
+    default: VehicleRegistration.REGISTERED,
+    description:
+      'LOW_SPEED_EV = electric two-wheeler up to 25 km/h with no number plate; bookable without a verified licence.',
+  })
+  @IsOptional()
+  @IsEnum(VehicleRegistration)
+  registrationType?: VehicleRegistration;
+
+  @ApiProperty({
+    required: false,
+    description: 'Two-wheelers only (required for them). Ignored and stored as null for cars.',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsBoolean()
+  helmetIncluded?: boolean | null;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsNumber()
@@ -196,6 +263,20 @@ export class UpdateVehicleDto {
 }
 
 export class FindVehiclesQueryDto {
+  @ApiProperty({
+    required: false,
+    enum: VehicleRegistration,
+    description: 'LOW_SPEED_EV lists only vehicles bookable without a verified licence',
+  })
+  @IsOptional()
+  @IsEnum(VehicleRegistration)
+  registrationType?: VehicleRegistration;
+
+  @ApiProperty({ required: false, enum: VehicleKind })
+  @IsOptional()
+  @IsEnum(VehicleKind)
+  vehicleKind?: VehicleKind;
+
   @ApiProperty({ required: false, example: true })
   @IsOptional()
   @Transform(transformBooleanQueryValue)
