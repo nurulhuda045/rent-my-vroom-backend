@@ -10,6 +10,7 @@ import {
   IsDateString,
   IsEnum,
   ValidateIf,
+  MaxLength,
 } from 'class-validator';
 import { VehicleKind, VehicleRegistration } from '../../generated/prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
@@ -276,6 +277,17 @@ export class FindVehiclesQueryDto {
   @IsOptional()
   @IsEnum(VehicleKind)
   vehicleKind?: VehicleKind;
+
+  @ApiProperty({
+    required: false,
+    example: 'Electric',
+    description: 'Fuel type, matched without regard to case (e.g. Electric, Petrol, Diesel)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(30)
+  fuelType?: string;
 
   @ApiProperty({ required: false, example: true })
   @IsOptional()

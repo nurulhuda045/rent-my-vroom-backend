@@ -29,6 +29,7 @@ type VehicleSearchCriteria = {
   isAvailable?: boolean;
   registrationType?: VehicleRegistration;
   vehicleKind?: VehicleKind;
+  fuelType?: string;
   startDate?: Date;
   endDate?: Date;
   latitude?: number;
@@ -381,6 +382,7 @@ export class VehiclesService {
       isAvailable: query.isAvailable ?? true,
       registrationType: query.registrationType,
       vehicleKind: query.vehicleKind,
+      fuelType: query.fuelType || undefined,
       startDate,
       endDate,
       latitude: query.latitude,
@@ -440,6 +442,9 @@ export class VehiclesService {
     const kindSql = criteria.vehicleKind
       ? Prisma.sql`AND v."vehicleKind" = ${criteria.vehicleKind}::"VehicleKind"`
       : Prisma.empty;
+    const fuelSql = criteria.fuelType
+      ? Prisma.sql`AND LOWER(v."fuelType") = LOWER(${criteria.fuelType})`
+      : Prisma.empty;
     const bookingsSql =
       criteria.startDate && criteria.endDate
         ? Prisma.sql`
@@ -470,6 +475,7 @@ export class VehiclesService {
           ${isAvailableSql}
           ${registrationSql}
           ${kindSql}
+          ${fuelSql}
           ${bookingsSql}
       )
       SELECT id, "distanceKm"
@@ -485,6 +491,9 @@ export class VehiclesService {
       ...(criteria.isAvailable !== undefined ? { isAvailable: criteria.isAvailable } : {}),
       ...(criteria.registrationType ? { registrationType: criteria.registrationType } : {}),
       ...(criteria.vehicleKind ? { vehicleKind: criteria.vehicleKind } : {}),
+      ...(criteria.fuelType
+        ? { fuelType: { equals: criteria.fuelType, mode: 'insensitive' as const } }
+        : {}),
       ...this.buildAvailabilityWindowWhere(criteria),
     };
   }

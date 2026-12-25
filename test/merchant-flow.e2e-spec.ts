@@ -174,6 +174,17 @@ describeE2E('Merchant flow (e2e)', () => {
       expect(res.headers['content-encoding']).toBe('gzip');
       expect(res.body).toHaveLength(2);
     });
+
+    it('filters the car list by fuel type, ignoring case', async () => {
+      const petrol = await http.get('/vehicles?fuelType=PETROL&page=1&limit=20').expect(200);
+      expect(petrol.body).toHaveLength(2);
+      const electric = await http.get('/vehicles?fuelType=electric').expect(200);
+      expect(electric.body).toHaveLength(0);
+      const nearby = await http
+        .get('/vehicles?fuelType=Electric&latitude=18.52&longitude=73.85&radiusKm=50')
+        .expect(200);
+      expect(nearby.body).toHaveLength(0);
+    });
   });
 
   describe('sign-in limits', () => {

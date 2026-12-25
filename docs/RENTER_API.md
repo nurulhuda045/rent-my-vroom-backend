@@ -57,8 +57,11 @@ Every vehicle has:
 - `helmetIncluded`: `true`/`false` for two-wheelers, `null` for cars (show
   nothing for cars).
 
-Filter with `registrationType=LOW_SPEED_EV` (or `REGISTERED`) and
-`vehicleKind=TWO_WHEELER` (or `CAR`); both work with radius searches too.
+Filter with `registrationType=LOW_SPEED_EV` (or `REGISTERED`),
+`vehicleKind=TWO_WHEELER` (or `CAR`) and `fuelType=Electric` (any fuel type,
+matched without regard to case). All three combine with each other, with dates,
+with radius searches and with `page`/`limit`, e.g.
+`GET /vehicles?fuelType=Electric&vehicleKind=TWO_WHEELER&page=1&limit=20`.
 
 Reviews: `GET /reviews/merchant/:merchantId`.
 
