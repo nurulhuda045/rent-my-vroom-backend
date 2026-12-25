@@ -28,6 +28,9 @@ export class UploadsService {
       // being added to presigned URLs (browsers can't send them via fetch PUT).
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
+      // Local S3-compatible storage (MinIO in docker-compose.dev.yml) serves
+      // buckets as a path (localhost:9000/bucket), not as a subdomain.
+      forcePathStyle: this.config.get<string>('R2_FORCE_PATH_STYLE') === 'true',
     });
 
     this.bucketName = this.config.get<string>('R2_BUCKET_NAME') || '';

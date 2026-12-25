@@ -37,6 +37,23 @@ describe('validateEnv', () => {
     ).not.toThrow();
   });
 
+  it('refuses the local storage defaults in production', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://x',
+        JWT_SECRET: 'a'.repeat(40),
+        JWT_REFRESH_SECRET: 'b'.repeat(40),
+        R2_ACCESS_KEY: 'k',
+        R2_SECRET_KEY: 's',
+        R2_BUCKET_NAME: 'b',
+        R2_ENDPOINT: 'http://localhost:9090',
+        R2_PUBLIC_URL: 'http://localhost:9090/routrip',
+        PAYMENT_ALLOW_MOCK: 'true',
+      }),
+    ).toThrow(/R2_ENDPOINT must be an https address[\s\S]*R2_PUBLIC_URL must be an https address/);
+  });
+
   it('refuses the mock payment gateway in production unless explicitly allowed', () => {
     expect(() =>
       validateEnv({

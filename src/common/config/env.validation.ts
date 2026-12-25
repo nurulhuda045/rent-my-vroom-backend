@@ -34,6 +34,17 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
       if (!value(key)) errors.push(`${key} is required in production`);
     }
 
+    // .env.example's storage defaults point at local S3Mock; catch them (or
+    // any plain-http address) before photos are stored somewhere temporary.
+    for (const key of ['R2_ENDPOINT', 'R2_PUBLIC_URL']) {
+      const url = value(key);
+      if (url && !/^https:\/\//i.test(url)) {
+        errors.push(
+          `${key} must be an https address in production (use your Cloudflare R2 settings)`,
+        );
+      }
+    }
+
     for (const key of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
       const secret = value(key);
       if (!secret) continue;
