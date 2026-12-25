@@ -69,7 +69,7 @@ truth for all three apps.
 
 **Production hardening**
 - Rate limits per IP, per phone number and per refresh token (stricter on sign-in routes).
-- Production refuses to start with weak or matching JWT secrets, missing storage settings, a short `TRUSTED_PROXY_KEY`, or the mock gateway without an explicit opt-in. A `TEST_OTP` left set in production is ignored, with an error in the log.
+- Production refuses to start with weak or matching JWT secrets, missing or non-https storage settings, a short `TRUSTED_PROXY_KEY`, or the mock gateway without an explicit opt-in. A `TEST_OTP` left set in production is ignored, with an error in the log.
 - CORS restricted to `FRONTEND_URLS` in production, gzip responses, health check at `/health`, Swagger at `/api` (off in production unless enabled).
 
 ## Tech stack
@@ -119,15 +119,16 @@ fresh clone builds without a generate step.
 ### Prerequisites
 
 - Node.js 22 and npm
-- PostgreSQL 14 or newer running locally (or Docker)
+- Docker with Compose (for local Postgres and photo storage)
+
+Run `docker compose -f docker-compose.dev.yml up -d` for Postgres and local
+photo storage; the `.env.example` defaults work with it. It starts Postgres 16
+on port 5432 (database `routrip`) and S3Mock, an S3-compatible stand-in for
+Cloudflare R2, on port 9090 with a `routrip` bucket. Photos survive
+`docker compose stop` but not `down`.
 
 WhatsApp and Brevo keys are **not** needed for local development: sign in
-with the test code, and emails are skipped without a Brevo key. For R2, either
-use a real bucket or replace the `<account-id>` and `<public-bucket-domain>`
-placeholders in `.env` with any well-formed https values (for example
-`https://example-account.r2.cloudflarestorage.com`). Upload URLs are signed
-locally, so KYC and vehicle flows work, but files are only stored with a real
-bucket. Left as they are, the placeholders make upload requests fail.
+with the test code, and emails are skipped without a Brevo key.
 
 ### Setup
 
@@ -136,17 +137,17 @@ git clone https://github.com/nurulhuda045/rent-my-vroom-backend.git
 cd rent-my-vroom-backend
 npm ci
 
-# Configuration
-cp .env.example .env
-# Edit .env:
-#   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/routrip
-#   TEST_OTP=123456        (uncomment; development only)
+# Local Postgres and photo storage
+docker compose -f docker-compose.dev.yml up -d
 
-# Create the database and apply all migrations
-createdb routrip                 # or: CREATE DATABASE routrip; in psql
+# Configuration: the defaults match the services above.
+cp .env.example .env
+# Edit .env and uncomment TEST_OTP=123456 (development only)
+
+# Apply all migrations
 npx prisma migrate deploy
 
-# Create an admin user (choose your own phone number)
+# Create an admin user (ADMIN_PHONE is required; use your own number)
 ADMIN_PHONE=+919900000000 npm run seed
 
 # Start with hot reload
@@ -225,11 +226,18 @@ secrets.
 
 | Variable | Required | Example | Description |
 | --- | --- | --- | --- |
-| `R2_ACCESS_KEY` | prod | `your_r2_access_key` | Cloudflare R2 key |
-| `R2_SECRET_KEY` | prod | `your_r2_secret_key` | Cloudflare R2 secret |
-| `R2_BUCKET_NAME` | prod | `your_bucket_name` | Bucket for photos |
-| `R2_ENDPOINT` | prod | `https://<account-id>.r2.cloudflarestorage.com` | S3 endpoint |
-| `R2_PUBLIC_URL` | prod | `https://<public-bucket-domain>.r2.dev` | Public base URL for stored files |
+| `R2_ACCESS_KEY` | yes | `local` | Storage key. Production: your Cloudflare R2 API token's key |
+| `R2_SECRET_KEY` | yes | `local-secret` | Storage secret. Production: the R2 token's secret |
+| `R2_BUCKET_NAME` | yes | `routrip` | Bucket for photos |
+| `R2_ENDPOINT` | yes | `http://localhost:9090` | S3 endpoint. Production: `https://<account-id>.r2.cloudflarestorage.com` (must be https) |
+| `R2_PUBLIC_URL` | yes | `http://localhost:9090/routrip` | Public base URL for stored files. Production: `https://<public-bucket-domain>.r2.dev` (must be https) |
+| `R2_FORCE_PATH_STYLE` | local only | `true` | Path-style S3 addresses (`localhost:9090/routrip/...`) for the local stand-in. Leave unset in production |
+
+The defaults above point at the local services in `docker-compose.dev.yml`.
+On an Android emulator, use `10.0.2.2` in place of `localhost` in
+`R2_ENDPOINT` and `R2_PUBLIC_URL`. Production refuses a non-https
+`R2_ENDPOINT` or `R2_PUBLIC_URL`, so the local values can't slip into a
+deploy.
 | `BREVO_API_KEY` | no | | Without it, emails are skipped |
 | `EMAIL_FROM` | no | `noreply@example.com` | Sender address |
 | `EMAIL_FROM_NAME` | no | `Routrip` | Sender name |
@@ -258,7 +266,7 @@ secrets.
 
 | Variable | Description |
 | --- | --- |
-| `ADMIN_PHONE` | Phone number (E.164, e.g. `+919900000000`) that `npm run seed` makes an admin. Always set it |
+| `ADMIN_PHONE` | **Required** by `npm run seed`: the phone number (E.164, e.g. `+919900000000`) it makes an admin. The script stops with a message if it's missing or invalid |
 
 ## Scripts
 
@@ -289,7 +297,7 @@ npx eslint "src/**/*.ts" "test/**/*.ts"
 npm test
 
 # End-to-end renter and merchant flows against a throwaway database
-createdb rmv_test
+docker compose -f docker-compose.dev.yml exec postgres createdb -U postgres rmv_test
 E2E_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rmv_test npm run test:e2e
 ```
 
@@ -321,7 +329,7 @@ To run the production image yourself:
 
 ```bash
 docker build -t routrip-api .
-docker run --env-file .env -e NODE_ENV=production -p 4000:4000 routrip-api
+docker run --env-file .env.production -p 4000:4000 routrip-api   # a file with production values
 ```
 
 > **Never run `prisma migrate dev` or `prisma migrate reset` against Neon or any
