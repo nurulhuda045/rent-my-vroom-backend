@@ -194,6 +194,36 @@ export function renderBookingCancelledByMerchantRenter(
   return { subject, html };
 }
 
+export function renderAccountDeletionApproved(
+  firstName: string | null | undefined,
+  note: string,
+): { subject: string; html: string } {
+  const subject = 'Your Routrip merchant account has been closed';
+  const html = `
+      <h1>Hello ${greeting(firstName)},</h1>
+      <p>We have reviewed your request and closed your Routrip merchant account. Your contact details have been removed and your cars are no longer listed.</p>
+      <p><strong>Note from our team:</strong> ${escapeHtml(note)}</p>
+      <p>Tax invoices for past bookings are kept as the law requires. You can sign up again with the same phone number at any time.</p>
+      ${footer()}
+    `;
+  return { subject, html };
+}
+
+export function renderAccountDeletionRejected(
+  firstName: string | null | undefined,
+  note: string,
+): { subject: string; html: string } {
+  const subject = 'Update on your account deletion request';
+  const html = `
+      <h1>Hello ${greeting(firstName)},</h1>
+      <p>We have reviewed your request to close your Routrip merchant account and have not closed it yet.</p>
+      <p><strong>Reason:</strong> ${escapeHtml(note)}</p>
+      <p>Your account stays active. You can send a new request from the merchant portal when you are ready.</p>
+      ${footer()}
+    `;
+  return { subject, html };
+}
+
 export function renderBookingCompleted(
   firstName: string | null | undefined,
   booking: BookingEmailPayload,

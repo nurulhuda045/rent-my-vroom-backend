@@ -149,7 +149,7 @@ describe('UsersService.deleteAccount', () => {
   });
 });
 
-describe('UsersService.deleteAccount (merchant)', () => {
+describe('UsersService.closeMerchantAccount', () => {
   const makeMerchantPrisma = (blockingBookings: number) => {
     const tx: any = {
       vehicle: {
@@ -188,7 +188,9 @@ describe('UsersService.deleteAccount (merchant)', () => {
     const { prisma, tx } = makeMerchantPrisma(0);
     const service = new UsersService(prisma, {} as any, makeUploadsService());
 
-    await expect(service.deleteAccount('m1')).resolves.toEqual({
+    await expect(
+      service.closeMerchantAccount({ id: 'm1', phone: '+919811111111' }),
+    ).resolves.toEqual({
       message: 'Your account has been deleted',
     });
 
@@ -221,7 +223,9 @@ describe('UsersService.deleteAccount (merchant)', () => {
     const { prisma, tx } = makeMerchantPrisma(1);
     const service = new UsersService(prisma, {} as any, makeUploadsService());
 
-    await expect(service.deleteAccount('m1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.closeMerchantAccount({ id: 'm1', phone: '+919811111111' }),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(tx.vehicle.deleteMany).not.toHaveBeenCalled();
   });
@@ -241,5 +245,61 @@ describe('UsersService.uploadLicense ownership', () => {
       service.uploadLicense('me', { licenseKey: 'license/someone-else/doc.jpg' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('UsersService merchant deletion requests', () => {
+  const makePrisma = (role: Role) =>
+    ({
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'm1', role, phone: '+919811111111' }) },
+      booking: { count: jest.fn().mockResolvedValue(2) },
+      accountDeletionRequest: {
+        create: jest.fn().mockResolvedValue({
+          id: 'r1',
+          status: 'PENDING',
+          reason: 'Closing shop',
+          reviewNote: null,
+          createdAt: new Date(),
+          reviewedAt: null,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    }) as any;
+
+  it('sends merchants to the review flow instead of deleting at once', async () => {
+    const service = new UsersService(makePrisma(Role.MERCHANT), {} as any, makeUploadsService());
+    await expect(service.deleteAccount('m1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('records a request with the bookings still to finish', async () => {
+    const prisma = makePrisma(Role.MERCHANT);
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    const result = await service.requestMerchantDeletion('m1', '  Closing shop ');
+
+    expect(prisma.accountDeletionRequest.create).toHaveBeenCalledWith({
+      data: { userId: 'm1', reason: 'Closing shop' },
+    });
+    expect(result).toMatchObject({ id: 'r1', status: 'PENDING', blockingBookings: 2 });
+  });
+
+  it('refuses a second open request', async () => {
+    const prisma = makePrisma(Role.MERCHANT);
+    prisma.accountDeletionRequest.create.mockRejectedValue({ code: 'P2002' });
+    const service = new UsersService(prisma, {} as any, makeUploadsService());
+
+    await expect(service.requestMerchantDeletion('m1')).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refuses renters', async () => {
+    const service = new UsersService(makePrisma(Role.RENTER), {} as any, makeUploadsService());
+    await expect(service.requestMerchantDeletion('m1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('says so when there is nothing to withdraw', async () => {
+    const service = new UsersService(makePrisma(Role.MERCHANT), {} as any, makeUploadsService());
+    await expect(service.withdrawMyDeletionRequest('m1')).rejects.toThrow(
+      'There is no deletion request waiting for review',
+    );
   });
 });

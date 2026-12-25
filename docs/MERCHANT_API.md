@@ -39,31 +39,71 @@ X-Routrip-Client-Ip: <the merchant's own IP, one address, no list>
   Plain `X-Forwarded-For` from the portal is not used for this.
 - A value that isn't a single valid IPv4/IPv6 address is ignored.
 
-## Deleting a merchant account
+## Deleting a merchant account (admin review)
 
-`DELETE /users/me` (merchant token) → `{ message }`.
+Merchants don't delete their account directly: they send a request and an
+admin approves or rejects it with a note. `DELETE /users/me` returns **403**
+for merchants (it still deletes renter accounts at once).
 
-- **409** while any booking the merchant can see is `PENDING` or `ACCEPTED`, or
-  a refund is still `REFUND_PENDING`. The merchant must reject pending
-  requests, complete or cancel accepted bookings (see below), then try again.
-  The message says so in plain words.
-- Unpaid requests (which the merchant never sees) are released automatically;
-  a payment that arrives later is refunded.
-- What happens on success:
-  - The merchant is signed out everywhere; the old tokens return 401.
-  - Name, phone, email, address, GSTIN and KYC are erased. The phone number is
-    free, so signing in with it again creates a brand-new, empty account.
-  - Cars with no bookings are deleted. Cars with past bookings are taken off
-    the listing (they no longer appear in search or `GET /vehicles/:id`), and
-    their number plate is freed so the same car can be listed again.
-  - The merchant's own chat messages are deleted.
-  - Past bookings and tax invoices are kept for the renters' history and for
-    GST record-keeping. Invoices keep their own copy of the seller details.
-    Renters see the merchant as `businessName: "Deleted merchant"` with
-    `merchant.deletedAt` set and `merchant.phone: null`, and can no longer
-    message them.
-- Earnings already owed to the merchant aren't settled by this call; there is
-  no payout system yet, so settle those by hand before or after.
+### Merchant side (merchant token)
+
+| Call | Result |
+| --- | --- |
+| `POST /users/me/deletion-request` `{ reason?: "up to 1000 chars" }` | 201 → request. **409** if one is already waiting |
+| `GET /users/me/deletion-request` | Latest request, or empty body if none |
+| `DELETE /users/me/deletion-request` | Withdraws the waiting request → request with `status: WITHDRAWN`. **404** if none is waiting |
+
+Request shape:
+
+```json
+{
+  "id": "uuid",
+  "status": "PENDING | APPROVED | REJECTED | WITHDRAWN",
+  "reason": "merchant's reason or null",
+  "reviewNote": "admin's reason or feedback, or null until decided",
+  "createdAt": "…",
+  "reviewedAt": "… or null",
+  "blockingBookings": 0
+}
+```
+
+- `blockingBookings` counts bookings the merchant must still reject,
+  complete or cancel (pending, accepted, or waiting for a refund). An admin
+  can't approve while it's above 0, so show it with the request.
+- After a rejection the merchant can send a new request.
+- After approval the merchant's tokens stop working (401), so the portal
+  should sign them out. They also get an email with the admin's note
+  (rejections are emailed too).
+
+### Admin side (admin token)
+
+| Call | Result |
+| --- | --- |
+| `GET /admin/deletion-requests?status=PENDING&page=&pageSize=&search=` | `{ items, total, page, pageSize }`; each item has the request, `user` (names, business, phone, email, `_count` of vehicles and bookings), `reviewedBy` and `blockingBookings` |
+| `GET /admin/deletion-requests/:id` | One request, same shape |
+| `PATCH /admin/deletion-requests/:id/approve` `{ note }` | Closes the account → request `APPROVED`. **409** while `blockingBookings` > 0, or if already decided |
+| `PATCH /admin/deletion-requests/:id/reject` `{ note }` | Keeps the account → request `REJECTED`. **409** if already decided |
+
+`note` (1-1000 chars) is required for both and is emailed to the merchant.
+
+### What approval does
+
+- The merchant is signed out everywhere.
+- Name, phone, email, address, GSTIN and KYC are erased. The phone number is
+  free, so signing in with it again creates a brand-new, empty account.
+- Unpaid requests (which the merchant never saw) are released; a checkout
+  that finishes afterwards is refunded automatically.
+- Cars with no bookings are deleted. Cars with past bookings are taken off
+  the listing (gone from search and `GET /vehicles/:id`), and their number
+  plate is freed so the same car can be listed again.
+- The merchant's own chat messages are deleted.
+- Past bookings and tax invoices are kept for the renters' history and for
+  GST record-keeping. Invoices keep their own copy of the seller details.
+  Renters see the merchant as `businessName: "Deleted merchant"` with
+  `merchant.deletedAt` set and `merchant.phone: null`, and can no longer
+  message them.
+- Earnings already owed to the merchant aren't settled by this; there is no
+  payout system yet, so settle those by hand before approving.
 
 ## Cancelling an accepted online booking
 

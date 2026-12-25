@@ -72,3 +72,8 @@ export type KYC = Prisma.KYCModel
  * 
  */
 export type Invoice = Prisma.InvoiceModel
+/**
+ * Model AccountDeletionRequest
+ * 
+ */
+export type AccountDeletionRequest = Prisma.AccountDeletionRequestModel

@@ -11,7 +11,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
-import { UploadLicenseDto, ApproveLicenseDto, UpdateProfileDto } from './dto/users.dto';
+import {
+  UploadLicenseDto,
+  ApproveLicenseDto,
+  UpdateProfileDto,
+  CreateDeletionRequestDto,
+} from './dto/users.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -61,19 +66,48 @@ export class UsersController {
     return this.usersService.updateProfile(userId, dto);
   }
 
+  @Post('me/deletion-request')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({
+    summary: 'Ask to close my merchant account (reviewed by an admin)',
+    description: 'See docs/MERCHANT_API.md. One open request at a time.',
+  })
+  @ApiResponse({ status: 201, description: 'Request sent' })
+  @ApiResponse({ status: 409, description: 'A request is already waiting for review' })
+  async requestDeletion(@GetUser('id') userId: string, @Body() dto: CreateDeletionRequestDto) {
+    return this.usersService.requestMerchantDeletion(userId, dto.reason);
+  }
+
+  @Get('me/deletion-request')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({ summary: 'My latest account deletion request and its review (null if none)' })
+  async getDeletionRequest(@GetUser('id') userId: string) {
+    return this.usersService.getMyDeletionRequest(userId);
+  }
+
+  @Delete('me/deletion-request')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({ summary: 'Withdraw my pending account deletion request' })
+  @ApiResponse({ status: 404, description: 'No request is waiting for review' })
+  async withdrawDeletionRequest(@GetUser('id') userId: string) {
+    return this.usersService.withdrawMyDeletionRequest(userId);
+  }
+
   @Delete('me')
   @UseGuards(RolesGuard)
   @Roles(Role.RENTER, Role.MERCHANT)
   @ApiOperation({
-    summary: 'Delete my account (renters and merchants)',
+    summary: 'Delete my account (renters)',
     description:
-      'Renters are removed. Merchants are closed and their personal details erased; past bookings and invoices are kept. See docs/MERCHANT_API.md.',
+      'Renters are removed at once. Merchants get 403 and use POST /users/me/deletion-request instead.',
   })
   @ApiResponse({ status: 200, description: 'Account deleted' })
   @ApiResponse({
     status: 409,
-    description:
-      'Account has a pending or accepted booking (or, for merchants, a refund in flight)',
+    description: 'Account has a pending or accepted booking',
   })
   async deleteAccount(@GetUser('id') userId: string) {
     return this.usersService.deleteAccount(userId);

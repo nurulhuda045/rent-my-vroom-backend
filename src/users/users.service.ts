@@ -10,6 +10,7 @@ import { UploadLicenseDto, ApproveLicenseDto, UpdateProfileDto } from './dto/use
 import {
   BookingPaymentStatus,
   BookingStatus,
+  DeletionRequestStatus,
   LicenseStatus,
   Role,
 } from '../generated/prisma/client';
@@ -115,9 +116,101 @@ export class UsersService {
       return this.deleteRenterAccount(user);
     }
     if (user.role === Role.MERCHANT) {
-      return this.deleteMerchantAccount(user);
+      // Merchants go through an admin review (requestMerchantDeletion).
+      throw new ForbiddenException(ERROR_MESSAGES.ACCOUNT_DELETE_MERCHANT_NEEDS_REVIEW);
     }
     throw new ForbiddenException(ERROR_MESSAGES.ACCOUNT_DELETE_NOT_ALLOWED);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Merchant account deletion: the merchant asks, an admin decides.
+  // ---------------------------------------------------------------------------
+
+  /** Bookings that must be finished before a merchant account can be closed. */
+  countBlockingMerchantBookings(merchantId: string, client: any = this.prisma): Promise<number> {
+    return client.booking.count({
+      where: {
+        merchantId,
+        OR: [
+          // Unpaid requests are invisible to the merchant and are released
+          // when the account closes. (paymentStatus is null for walk-ins.)
+          {
+            status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
+            paymentStatus: null,
+          },
+          {
+            status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
+            paymentStatus: { not: BookingPaymentStatus.UNPAID },
+          },
+          { paymentStatus: BookingPaymentStatus.REFUND_PENDING },
+        ],
+      },
+    });
+  }
+
+  async requestMerchantDeletion(userId: string, reason?: string) {
+    const user = await this.findUserById(userId);
+    if (user.role !== Role.MERCHANT) {
+      throw new ForbiddenException(ERROR_MESSAGES.DELETION_REQUEST_MERCHANT_ONLY);
+    }
+
+    let request;
+    try {
+      request = await this.prisma.accountDeletionRequest.create({
+        data: { userId, reason: reason?.trim() || null },
+      });
+    } catch (error: any) {
+      if (error?.code === 'P2002') {
+        throw new ConflictException(ERROR_MESSAGES.DELETION_REQUEST_ALREADY_PENDING);
+      }
+      throw error;
+    }
+
+    return this.presentDeletionRequest(request, await this.countBlockingMerchantBookings(userId));
+  }
+
+  /** The merchant's latest request, or null if they never made one. */
+  async getMyDeletionRequest(userId: string) {
+    const request = await this.prisma.accountDeletionRequest.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!request) return null;
+    return this.presentDeletionRequest(request, await this.countBlockingMerchantBookings(userId));
+  }
+
+  async withdrawMyDeletionRequest(userId: string) {
+    const result = await this.prisma.accountDeletionRequest.updateMany({
+      where: { userId, status: DeletionRequestStatus.PENDING },
+      data: { status: DeletionRequestStatus.WITHDRAWN },
+    });
+    if (result.count === 0) {
+      throw new NotFoundException(ERROR_MESSAGES.DELETION_REQUEST_NONE_PENDING);
+    }
+    return this.getMyDeletionRequest(userId);
+  }
+
+  private presentDeletionRequest(
+    request: {
+      id: string;
+      status: DeletionRequestStatus;
+      reason: string | null;
+      reviewNote: string | null;
+      createdAt: Date;
+      reviewedAt: Date | null;
+    },
+    blockingBookings: number,
+  ) {
+    return {
+      id: request.id,
+      status: request.status,
+      reason: request.reason,
+      reviewNote: request.reviewNote,
+      createdAt: request.createdAt,
+      reviewedAt: request.reviewedAt,
+      // Bookings to reject, complete or cancel before an admin can approve.
+      blockingBookings,
+    };
   }
 
   /**
@@ -150,8 +243,8 @@ export class UsersService {
   }
 
   /**
-   * Merchant: the account is closed and its personal details erased, but the
-   * row is kept. Deleting it would cascade to the merchant's vehicles and
+   * Close a merchant account (called when an admin approves the merchant's
+   * deletion request). The personal details are erased, but the row is kept. Deleting it would cascade to the merchant's vehicles and
    * bookings, wiping renters' trip history and the tax invoices (which must
    * be kept for GST). Invoices keep their own snapshot of the seller details.
    *
@@ -166,10 +259,17 @@ export class UsersService {
    * - Vehicles without bookings are deleted; the rest are switched off and
    *   their number plate freed so the car can be listed again by someone else.
    */
-  private async deleteMerchantAccount(user: { id: string; phone: string }) {
+  async closeMerchantAccount(
+    user: { id: string; phone: string },
+    // Runs inside the same transaction first, e.g. to claim the approved
+    // request, so the closure and the decision commit together.
+    beforeClose?: (tx: any) => Promise<void>,
+  ) {
     const now = new Date();
 
     await this.prisma.$transaction(async (tx) => {
+      if (beforeClose) await beforeClose(tx);
+
       // Take each car's booking lock (same key as BookingsService) so no new
       // request can slip in while the account is being closed.
       const vehicles = await tx.vehicle.findMany({
@@ -204,15 +304,7 @@ export class UsersService {
         // finds the booking closed and refunds it.
       }
 
-      const blocking = await tx.booking.count({
-        where: {
-          merchantId: user.id,
-          OR: [
-            { status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] } },
-            { paymentStatus: BookingPaymentStatus.REFUND_PENDING },
-          ],
-        },
-      });
+      const blocking = await this.countBlockingMerchantBookings(user.id, tx);
       if (blocking > 0) {
         // Rolls back the cancellations above too.
         throw new ConflictException(ERROR_MESSAGES.ACCOUNT_DELETE_MERCHANT_ACTIVE_BOOKINGS);

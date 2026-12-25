@@ -71,6 +71,14 @@ enum RegistrationStep {
   KYC_APPROVED
 }
 
+// A merchant's request to close their account, reviewed by an admin.
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
 enum KYCStatus {
   PENDING
   APPROVED
@@ -109,7 +117,7 @@ model User {
   latitude     Decimal? @db.Decimal(10, 8)
   longitude    Decimal? @db.Decimal(11, 8)
 
-  // Set when a merchant deletes their account. The row is kept, with its
+  // Set when an admin approves a merchant's account deletion. The row is kept, with its
   // personal details erased, so renters' trips and tax invoices survive.
   deletedAt DateTime?
 
@@ -118,14 +126,16 @@ model User {
 
   // Relations
   vehicles           Vehicle[]
-  bookingsAsRenter   Booking[]      @relation("RenterBookings")
-  bookingsAsMerchant Booking[]      @relation("MerchantBookings")
-  sentMessages       Message[]      @relation("SentMessages")
-  receivedMessages   Message[]      @relation("ReceivedMessages")
+  bookingsAsRenter   Booking[]                @relation("RenterBookings")
+  bookingsAsMerchant Booking[]                @relation("MerchantBookings")
+  sentMessages       Message[]                @relation("SentMessages")
+  receivedMessages   Message[]                @relation("ReceivedMessages")
   reviews            Review[]
   refreshTokens      RefreshToken[]
   kyc                KYC?
   payments           Payment[]
+  deletionRequests   AccountDeletionRequest[] @relation("DeletionRequests")
+  deletionReviews    AccountDeletionRequest[] @relation("DeletionReviews")
 
   @@index([email])
   @@index([phone])
@@ -427,4 +437,30 @@ model Invoice {
   updatedAt   DateTime  @updatedAt
 
   @@index([status])
+}
+
+// Merchant asks to close their account; an admin approves or rejects it with
+// a note. Approval erases the merchant's personal details (see
+// UsersService.closeMerchantAccount). At most one PENDING request per user
+// (partial unique index in the migration).
+model AccountDeletionRequest {
+  id     String                @id @default(uuid()) @db.Uuid
+  userId String                @db.Uuid
+  user   User                  @relation("DeletionRequests", fields: [userId], references: [id], onDelete: Cascade)
+  status DeletionRequestStatus @default(PENDING)
+
+  // The merchant's own reason (optional)
+  reason     String?
+  // The admin's reason or feedback, shown to the merchant
+  reviewNote String?
+
+  reviewedById String?   @db.Uuid
+  reviewedBy   User?     @relation("DeletionReviews", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status, createdAt])
 }

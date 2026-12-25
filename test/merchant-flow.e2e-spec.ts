@@ -24,6 +24,7 @@ describeE2E('Merchant flow (e2e)', () => {
   let http: any;
 
   let merchantToken: string;
+  let adminToken: string;
   let merchantId: string;
   let renterToken: string;
   let vehicleId: string;
@@ -132,6 +133,16 @@ describeE2E('Merchant flow (e2e)', () => {
     await prisma.$executeRawUnsafe(
       'TRUNCATE "Invoice","Payment","Message","Review","Booking","Vehicle","KYC","RefreshToken","OTP","SystemConfig","User" CASCADE',
     );
+
+    await prisma.user.create({
+      data: {
+        phone: '+919900000000',
+        role: 'ADMIN',
+        phoneVerified: true,
+        registrationStep: 'KYC_APPROVED',
+      },
+    });
+    adminToken = (await login('+919900000000', 'ADMIN')).token;
 
     const merchant = await login('+919822222222', 'MERCHANT');
     merchantToken = merchant.token;
@@ -271,20 +282,117 @@ describeE2E('Merchant flow (e2e)', () => {
     });
   });
 
-  describe('merchant deletes their account', () => {
+  describe('merchant asks to delete their account, an admin decides', () => {
     let activeId: string;
+    let requestId: string;
 
-    it('is refused while a booking is accepted', async () => {
+    it('does not delete a merchant at once', async () => {
+      await http.delete('/users/me').set(auth(merchantToken)).expect(403);
+      expect(
+        await http.get('/users/me/deletion-request').set(auth(merchantToken)).expect(200),
+      ).toMatchObject({ body: {} });
+      await http.post('/users/me/deletion-request').set(auth(renterToken)).send({}).expect(403);
+    });
+
+    it('lets the merchant request, withdraw and request again', async () => {
+      const first = await http
+        .post('/users/me/deletion-request')
+        .set(auth(merchantToken))
+        .send({ reason: 'Trying it out' })
+        .expect(201);
+      expect(first.body).toMatchObject({ status: 'PENDING', reason: 'Trying it out' });
+      await http.post('/users/me/deletion-request').set(auth(merchantToken)).send({}).expect(409);
+
+      const withdrawn = await http
+        .delete('/users/me/deletion-request')
+        .set(auth(merchantToken))
+        .expect(200);
+      expect(withdrawn.body.status).toBe('WITHDRAWN');
+      await http.delete('/users/me/deletion-request').set(auth(merchantToken)).expect(404);
+    });
+
+    it('lets an admin reject with feedback, and the account stays', async () => {
+      const req = await http
+        .post('/users/me/deletion-request')
+        .set(auth(merchantToken))
+        .send({})
+        .expect(201);
+
+      // Only admins review, and a note is required.
+      await http
+        .patch(`/admin/deletion-requests/${req.body.id}/reject`)
+        .set(auth(merchantToken))
+        .send({ note: 'x' })
+        .expect(403);
+      await http
+        .patch(`/admin/deletion-requests/${req.body.id}/reject`)
+        .set(auth(adminToken))
+        .send({})
+        .expect(400);
+
+      const rejected = await http
+        .patch(`/admin/deletion-requests/${req.body.id}/reject`)
+        .set(auth(adminToken))
+        .send({ note: 'Please settle your December payout first' })
+        .expect(200);
+      expect(rejected.body).toMatchObject({
+        status: 'REJECTED',
+        reviewNote: 'Please settle your December payout first',
+      });
+      expect(rejected.body.reviewedAt).toBeTruthy();
+
+      const mine = await http
+        .get('/users/me/deletion-request')
+        .set(auth(merchantToken))
+        .expect(200);
+      expect(mine.body.reviewNote).toBe('Please settle your December payout first');
+      await http.get('/users/me').set(auth(merchantToken)).expect(200);
+
+      // A decided request can't be decided again.
+      await http
+        .patch(`/admin/deletion-requests/${req.body.id}/approve`)
+        .set(auth(adminToken))
+        .send({ note: 'ok' })
+        .expect(409);
+    });
+
+    it('refuses approval while a booking is accepted', async () => {
       activeId = await bookAndPay();
       await http.patch(`/bookings/${activeId}/accept`).set(auth(merchantToken)).expect(200);
-      await http.delete('/users/me').set(auth(merchantToken)).expect(409);
-      // Nothing changed.
+
+      const req = await http
+        .post('/users/me/deletion-request')
+        .set(auth(merchantToken))
+        .send({ reason: 'Closing the business' })
+        .expect(201);
+      requestId = req.body.id;
+      expect(req.body.blockingBookings).toBe(1);
+
+      const list = await http
+        .get('/admin/deletion-requests?status=PENDING')
+        .set(auth(adminToken))
+        .expect(200);
+      expect(list.body.total).toBe(1);
+      expect(list.body.items[0]).toMatchObject({
+        id: requestId,
+        blockingBookings: 1,
+        user: { businessName: 'Pune Wheels' },
+      });
+
+      await http
+        .patch(`/admin/deletion-requests/${requestId}/approve`)
+        .set(auth(adminToken))
+        .send({ note: 'Approved' })
+        .expect(409);
+      // Nothing changed, and the request is still waiting.
       const me = await prisma.user.findUnique({ where: { id: merchantId } });
       expect(me.deletedAt).toBeNull();
       expect(me.phone).toBe('+919822222222');
+      const still = await prisma.accountDeletionRequest.findUnique({ where: { id: requestId } });
+      expect(still.status).toBe('PENDING');
     });
 
-    it('closes the account and keeps renters’ trips and invoices', async () => {
+    it('closes the account on approval and keeps renters’ trips and invoices', async () => {
       await http
         .patch(`/bookings/${activeId}/merchant-cancel`)
         .set(auth(merchantToken))
@@ -302,7 +410,16 @@ describeE2E('Merchant flow (e2e)', () => {
         .set(auth(renterToken))
         .expect(200);
 
-      await http.delete('/users/me').set(auth(merchantToken)).expect(200);
+      const approved = await http
+        .patch(`/admin/deletion-requests/${requestId}/approve`)
+        .set(auth(adminToken))
+        .send({ note: 'All bookings settled, account closed as asked' })
+        .expect(200);
+      expect(approved.body).toMatchObject({
+        status: 'APPROVED',
+        reviewNote: 'All bookings settled, account closed as asked',
+        blockingBookings: 0,
+      });
 
       // Signed out everywhere.
       await http.get('/users/me').set(auth(merchantToken)).expect(401);

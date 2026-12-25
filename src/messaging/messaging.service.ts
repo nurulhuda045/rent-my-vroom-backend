@@ -15,6 +15,8 @@ import {
   renderBookingCompleted,
   renderBookingCancelledMerchant,
   renderBookingCancelledByMerchantRenter,
+  renderAccountDeletionApproved,
+  renderAccountDeletionRejected,
   renderBookingAutoCancelledRenter,
   renderBookingAutoCancelledMerchant,
 } from '../notifications/templates';
@@ -225,6 +227,18 @@ export class MessagingService {
       start,
       end,
     ]);
+  }
+
+  async notifyAccountDeletionDecision(
+    email: string | null | undefined,
+    firstName: string | null | undefined,
+    approved: boolean,
+    note: string,
+  ): Promise<void> {
+    const { subject, html } = approved
+      ? renderAccountDeletionApproved(firstName, note)
+      : renderAccountDeletionRejected(firstName, note);
+    await this.notifications.sendTransactionalEmail(email, subject, html);
   }
 
   async notifyBookingAutoCancelledRenter(

@@ -67,6 +67,15 @@ export const ERROR_MESSAGES = {
     'Your driving licence expires before the end of this booking. Please update your KYC with a valid licence.',
   ACCOUNT_DELETE_NOT_ALLOWED:
     'This account cannot be deleted from the app. Please contact support to close it.',
+  ACCOUNT_DELETE_MERCHANT_NEEDS_REVIEW:
+    'Merchant accounts are closed after an admin review. Send a deletion request instead.',
+  DELETION_REQUEST_MERCHANT_ONLY: 'Only merchant accounts send deletion requests',
+  DELETION_REQUEST_ALREADY_PENDING: 'You already have a deletion request waiting for review',
+  DELETION_REQUEST_NONE_PENDING: 'There is no deletion request waiting for review',
+  DELETION_REQUEST_NOT_FOUND: 'Deletion request not found',
+  DELETION_REQUEST_NOT_PENDING: 'This deletion request has already been decided or withdrawn',
+  DELETION_REQUEST_ACTIVE_BOOKINGS:
+    'This merchant still has bookings that are pending, accepted or waiting for a refund. Ask them to finish or cancel those first, or reject the request with that feedback.',
   ACCOUNT_DELETE_MERCHANT_ACTIVE_BOOKINGS:
     'You have bookings that are pending, accepted or waiting for a refund. Reject, complete or cancel them before deleting your account.',
   ACCOUNT_DELETE_ACTIVE_BOOKINGS:

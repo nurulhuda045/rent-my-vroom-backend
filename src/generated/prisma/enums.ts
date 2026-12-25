@@ -96,6 +96,16 @@ export const RegistrationStep = {
 export type RegistrationStep = (typeof RegistrationStep)[keyof typeof RegistrationStep]
 
 
+export const DeletionRequestStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  WITHDRAWN: 'WITHDRAWN'
+} as const
+
+export type DeletionRequestStatus = (typeof DeletionRequestStatus)[keyof typeof DeletionRequestStatus]
+
+
 export const KYCStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',

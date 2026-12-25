@@ -381,6 +381,8 @@ export type UserWhereInput = {
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   kyc?: Prisma.XOR<Prisma.KYCNullableScalarRelationFilter, Prisma.KYCWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
+  deletionRequests?: Prisma.AccountDeletionRequestListRelationFilter
+  deletionReviews?: Prisma.AccountDeletionRequestListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -417,6 +419,8 @@ export type UserOrderByWithRelationInput = {
   refreshTokens?: Prisma.RefreshTokenOrderByRelationAggregateInput
   kyc?: Prisma.KYCOrderByWithRelationInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
+  deletionRequests?: Prisma.AccountDeletionRequestOrderByRelationAggregateInput
+  deletionReviews?: Prisma.AccountDeletionRequestOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -456,6 +460,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   kyc?: Prisma.XOR<Prisma.KYCNullableScalarRelationFilter, Prisma.KYCWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
+  deletionRequests?: Prisma.AccountDeletionRequestListRelationFilter
+  deletionReviews?: Prisma.AccountDeletionRequestListRelationFilter
 }, "id" | "email" | "phone">
 
 export type UserOrderByWithAggregationInput = {
@@ -554,6 +560,8 @@ export type UserCreateInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -590,6 +598,8 @@ export type UserUncheckedCreateInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUpdateInput = {
@@ -626,6 +636,8 @@ export type UserUpdateInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -662,6 +674,8 @@ export type UserUncheckedUpdateInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1016,6 +1030,36 @@ export type UserUpdateOneRequiredWithoutKycNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutKycInput, Prisma.UserUpdateWithoutKycInput>, Prisma.UserUncheckedUpdateWithoutKycInput>
 }
 
+export type UserCreateNestedOneWithoutDeletionRequestsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutDeletionReviewsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionReviewsInput, Prisma.UserUncheckedCreateWithoutDeletionReviewsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionReviewsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDeletionRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionRequestsInput
+  upsert?: Prisma.UserUpsertWithoutDeletionRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDeletionRequestsInput, Prisma.UserUpdateWithoutDeletionRequestsInput>, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+}
+
+export type UserUpdateOneWithoutDeletionReviewsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionReviewsInput, Prisma.UserUncheckedCreateWithoutDeletionReviewsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionReviewsInput
+  upsert?: Prisma.UserUpsertWithoutDeletionReviewsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDeletionReviewsInput, Prisma.UserUpdateWithoutDeletionReviewsInput>, Prisma.UserUncheckedUpdateWithoutDeletionReviewsInput>
+}
+
 export type UserCreateWithoutRefreshTokensInput = {
   id?: string
   email?: string | null
@@ -1049,6 +1093,8 @@ export type UserCreateWithoutRefreshTokensInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1084,6 +1130,8 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1135,6 +1183,8 @@ export type UserUpdateWithoutRefreshTokensInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1170,6 +1220,8 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutVehiclesInput = {
@@ -1205,6 +1257,8 @@ export type UserCreateWithoutVehiclesInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutVehiclesInput = {
@@ -1240,6 +1294,8 @@ export type UserUncheckedCreateWithoutVehiclesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutVehiclesInput = {
@@ -1291,6 +1347,8 @@ export type UserUpdateWithoutVehiclesInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVehiclesInput = {
@@ -1326,6 +1384,8 @@ export type UserUncheckedUpdateWithoutVehiclesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutBookingsAsRenterInput = {
@@ -1361,6 +1421,8 @@ export type UserCreateWithoutBookingsAsRenterInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
@@ -1396,6 +1458,8 @@ export type UserUncheckedCreateWithoutBookingsAsRenterInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutBookingsAsRenterInput = {
@@ -1436,6 +1500,8 @@ export type UserCreateWithoutBookingsAsMerchantInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
@@ -1471,6 +1537,8 @@ export type UserUncheckedCreateWithoutBookingsAsMerchantInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutBookingsAsMerchantInput = {
@@ -1522,6 +1590,8 @@ export type UserUpdateWithoutBookingsAsRenterInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
@@ -1557,6 +1627,8 @@ export type UserUncheckedUpdateWithoutBookingsAsRenterInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUpsertWithoutBookingsAsMerchantInput = {
@@ -1603,6 +1675,8 @@ export type UserUpdateWithoutBookingsAsMerchantInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
@@ -1638,6 +1712,8 @@ export type UserUncheckedUpdateWithoutBookingsAsMerchantInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutPaymentsInput = {
@@ -1673,6 +1749,8 @@ export type UserCreateWithoutPaymentsInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutPaymentsInput = {
@@ -1708,6 +1786,8 @@ export type UserUncheckedCreateWithoutPaymentsInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutPaymentsInput = {
@@ -1759,6 +1839,8 @@ export type UserUpdateWithoutPaymentsInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPaymentsInput = {
@@ -1794,6 +1876,8 @@ export type UserUncheckedUpdateWithoutPaymentsInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutSentMessagesInput = {
@@ -1829,6 +1913,8 @@ export type UserCreateWithoutSentMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutSentMessagesInput = {
@@ -1864,6 +1950,8 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutSentMessagesInput = {
@@ -1904,6 +1992,8 @@ export type UserCreateWithoutReceivedMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutReceivedMessagesInput = {
@@ -1939,6 +2029,8 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutReceivedMessagesInput = {
@@ -1990,6 +2082,8 @@ export type UserUpdateWithoutSentMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentMessagesInput = {
@@ -2025,6 +2119,8 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUpsertWithoutReceivedMessagesInput = {
@@ -2071,6 +2167,8 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
@@ -2106,6 +2204,8 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutReviewsInput = {
@@ -2141,6 +2241,8 @@ export type UserCreateWithoutReviewsInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutReviewsInput = {
@@ -2176,6 +2278,8 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutReviewsInput = {
@@ -2227,6 +2331,8 @@ export type UserUpdateWithoutReviewsInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewsInput = {
@@ -2262,6 +2368,8 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserCreateWithoutKycInput = {
@@ -2297,6 +2405,8 @@ export type UserCreateWithoutKycInput = {
   reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserUncheckedCreateWithoutKycInput = {
@@ -2332,6 +2442,8 @@ export type UserUncheckedCreateWithoutKycInput = {
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
 }
 
 export type UserCreateOrConnectWithoutKycInput = {
@@ -2383,6 +2495,8 @@ export type UserUpdateWithoutKycInput = {
   reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutKycInput = {
@@ -2418,6 +2532,336 @@ export type UserUncheckedUpdateWithoutKycInput = {
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
+}
+
+export type UserCreateWithoutDeletionRequestsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestCreateNestedManyWithoutReviewedByInput
+}
+
+export type UserUncheckedCreateWithoutDeletionRequestsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleUncheckedCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingUncheckedCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutReviewedByInput
+}
+
+export type UserCreateOrConnectWithoutDeletionRequestsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+}
+
+export type UserCreateWithoutDeletionReviewsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDeletionReviewsInput = {
+  id?: string
+  email?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  phone: string
+  role?: $Enums.Role
+  phoneVerified?: boolean
+  registrationStep?: $Enums.RegistrationStep | null
+  licenseUrl?: string | null
+  licenseStatus?: $Enums.LicenseStatus
+  licenseApprovedAt?: Date | string | null
+  businessName?: string | null
+  gstNumber?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vehicles?: Prisma.VehicleUncheckedCreateNestedManyWithoutMerchantInput
+  bookingsAsRenter?: Prisma.BookingUncheckedCreateNestedManyWithoutRenterInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedCreateNestedManyWithoutMerchantInput
+  sentMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutReviewerInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  kyc?: Prisma.KYCUncheckedCreateNestedOneWithoutUserInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDeletionReviewsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionReviewsInput, Prisma.UserUncheckedCreateWithoutDeletionReviewsInput>
+}
+
+export type UserUpsertWithoutDeletionRequestsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDeletionRequestsInput, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDeletionRequestsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDeletionRequestsInput, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+}
+
+export type UserUpdateWithoutDeletionRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUpdateManyWithoutMerchantNestedInput
+  sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUpdateManyWithoutReviewedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDeletionRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUncheckedUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUncheckedUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedUpdateManyWithoutMerchantNestedInput
+  sentMessages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionReviews?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutReviewedByNestedInput
+}
+
+export type UserUpsertWithoutDeletionReviewsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDeletionReviewsInput, Prisma.UserUncheckedUpdateWithoutDeletionReviewsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionReviewsInput, Prisma.UserUncheckedCreateWithoutDeletionReviewsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDeletionReviewsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDeletionReviewsInput, Prisma.UserUncheckedUpdateWithoutDeletionReviewsInput>
+}
+
+export type UserUpdateWithoutDeletionReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUpdateManyWithoutMerchantNestedInput
+  sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDeletionReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  phoneVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  registrationStep?: Prisma.NullableEnumRegistrationStepFieldUpdateOperationsInput | $Enums.RegistrationStep | null
+  licenseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseStatus?: Prisma.EnumLicenseStatusFieldUpdateOperationsInput | $Enums.LicenseStatus
+  licenseApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postalCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vehicles?: Prisma.VehicleUncheckedUpdateManyWithoutMerchantNestedInput
+  bookingsAsRenter?: Prisma.BookingUncheckedUpdateManyWithoutRenterNestedInput
+  bookingsAsMerchant?: Prisma.BookingUncheckedUpdateManyWithoutMerchantNestedInput
+  sentMessages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutReviewerNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  kyc?: Prisma.KYCUncheckedUpdateOneWithoutUserNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.AccountDeletionRequestUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -2434,6 +2878,8 @@ export type UserCountOutputType = {
   reviews: number
   refreshTokens: number
   payments: number
+  deletionRequests: number
+  deletionReviews: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2445,6 +2891,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   reviews?: boolean | UserCountOutputTypeCountReviewsArgs
   refreshTokens?: boolean | UserCountOutputTypeCountRefreshTokensArgs
   payments?: boolean | UserCountOutputTypeCountPaymentsArgs
+  deletionRequests?: boolean | UserCountOutputTypeCountDeletionRequestsArgs
+  deletionReviews?: boolean | UserCountOutputTypeCountDeletionReviewsArgs
 }
 
 /**
@@ -2513,6 +2961,20 @@ export type UserCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.PaymentWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDeletionRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AccountDeletionRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDeletionReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AccountDeletionRequestWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2548,6 +3010,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   kyc?: boolean | Prisma.User$kycArgs<ExtArgs>
   payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
+  deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
+  deletionReviews?: boolean | Prisma.User$deletionReviewsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2643,6 +3107,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   kyc?: boolean | Prisma.User$kycArgs<ExtArgs>
   payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
+  deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
+  deletionReviews?: boolean | Prisma.User$deletionReviewsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2660,6 +3126,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     refreshTokens: Prisma.$RefreshTokenPayload<ExtArgs>[]
     kyc: Prisma.$KYCPayload<ExtArgs> | null
     payments: Prisma.$PaymentPayload<ExtArgs>[]
+    deletionRequests: Prisma.$AccountDeletionRequestPayload<ExtArgs>[]
+    deletionReviews: Prisma.$AccountDeletionRequestPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3089,6 +3557,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   refreshTokens<T extends Prisma.User$refreshTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refreshTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefreshTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   kyc<T extends Prisma.User$kycArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$kycArgs<ExtArgs>>): Prisma.Prisma__KYCClient<runtime.Types.Result.GetResult<Prisma.$KYCPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   payments<T extends Prisma.User$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deletionRequests<T extends Prisma.User$deletionRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deletionRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountDeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deletionReviews<T extends Prisma.User$deletionReviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deletionReviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountDeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3738,6 +4208,54 @@ export type User$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.PaymentScalarFieldEnum | Prisma.PaymentScalarFieldEnum[]
+}
+
+/**
+ * User.deletionRequests
+ */
+export type User$deletionRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AccountDeletionRequest
+   */
+  select?: Prisma.AccountDeletionRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AccountDeletionRequest
+   */
+  omit?: Prisma.AccountDeletionRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AccountDeletionRequestInclude<ExtArgs> | null
+  where?: Prisma.AccountDeletionRequestWhereInput
+  orderBy?: Prisma.AccountDeletionRequestOrderByWithRelationInput | Prisma.AccountDeletionRequestOrderByWithRelationInput[]
+  cursor?: Prisma.AccountDeletionRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
+}
+
+/**
+ * User.deletionReviews
+ */
+export type User$deletionReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AccountDeletionRequest
+   */
+  select?: Prisma.AccountDeletionRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AccountDeletionRequest
+   */
+  omit?: Prisma.AccountDeletionRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AccountDeletionRequestInclude<ExtArgs> | null
+  where?: Prisma.AccountDeletionRequestWhereInput
+  orderBy?: Prisma.AccountDeletionRequestOrderByWithRelationInput | Prisma.AccountDeletionRequestOrderByWithRelationInput[]
+  cursor?: Prisma.AccountDeletionRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
 }
 
 /**
