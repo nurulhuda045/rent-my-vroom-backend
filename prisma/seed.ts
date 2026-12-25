@@ -7,7 +7,18 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
-const ADMIN_PHONE = process.env.ADMIN_PHONE ?? '+917204439929';
+// The admin's phone number must be given explicitly, in E.164 form
+// (e.g. ADMIN_PHONE=+919900000000 npm run seed). There is no built-in default,
+// so the seed can never make an unexpected number an admin.
+const ADMIN_PHONE = (process.env.ADMIN_PHONE ?? '').trim();
+if (!/^\+[1-9]\d{7,14}$/.test(ADMIN_PHONE)) {
+  console.error(
+    ADMIN_PHONE
+      ? `ADMIN_PHONE "${ADMIN_PHONE}" is not a phone number in E.164 form, e.g. +919900000000.`
+      : 'ADMIN_PHONE is required: run ADMIN_PHONE=+91XXXXXXXXXX npm run seed with the number that should become the admin.',
+  );
+  process.exit(1);
+}
 
 async function main() {
   const adminUser = await prisma.user.upsert({

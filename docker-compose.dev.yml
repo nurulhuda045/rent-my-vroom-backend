@@ -1,0 +1,29 @@
+# Local services for development only (production uses Neon and Cloudflare R2):
+#   docker compose -f docker-compose.dev.yml up -d
+# - Postgres on localhost:5432 (user postgres, password postgres, database routrip)
+# - S3Mock on localhost:9090: S3-compatible photo storage with a "routrip"
+#   bucket, so presigned uploads and photo links work as they do on R2.
+# Both match the defaults in .env.example. Uploaded photos survive
+# `docker compose stop`, but not `down`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: routrip
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  storage:
+    image: adobe/s3mock:5
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: routrip
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: 'true'
+    ports:
+      - '9090:9090'
+
+volumes:
+  pgdata:
