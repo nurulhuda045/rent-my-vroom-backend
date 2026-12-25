@@ -184,10 +184,25 @@ export class VehiclesService {
       shape.registrationType !== vehicle.registrationType ||
       shape.licensePlate !== vehicle.licensePlate;
 
-    if (shapeChanged) {
-      // Renters booked under the old type (e.g. without a licence for a
-      // low-speed EV), so the type is frozen while upcoming trips exist.
-      const upcoming = await this.prisma.booking.count({
+    if (!shapeChanged) {
+      const updated = await this.prisma.vehicle.update({
+        where: { id },
+        data: { ...this.mapUpdateVehicleAssetKeys(dto, merchantId), ...shape },
+      });
+      return withLicenceFlag(updated);
+    }
+
+    if (shape.licensePlate && shape.licensePlate !== vehicle.licensePlate) {
+      await this.checkLicensePlateUnique(shape.licensePlate);
+    }
+
+    // Renters booked under the old type (e.g. without a licence for a
+    // low-speed EV), so the type is frozen while upcoming trips exist. The
+    // check and the write take the same per-vehicle lock as booking creation,
+    // so a booking can't slip in between them.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
+      const upcoming = await tx.booking.count({
         where: {
           vehicleId: id,
           status: { in: ['PENDING', 'ACCEPTED'] },
@@ -197,14 +212,10 @@ export class VehiclesService {
       if (upcoming > 0) {
         throw new ConflictException(ERROR_MESSAGES.VEHICLE_TYPE_CHANGE_BLOCKED);
       }
-      if (shape.licensePlate && shape.licensePlate !== vehicle.licensePlate) {
-        await this.checkLicensePlateUnique(shape.licensePlate);
-      }
-    }
-
-    const updated = await this.prisma.vehicle.update({
-      where: { id },
-      data: { ...this.mapUpdateVehicleAssetKeys(dto, merchantId), ...shape },
+      return tx.vehicle.update({
+        where: { id },
+        data: { ...this.mapUpdateVehicleAssetKeys(dto, merchantId), ...shape },
+      });
     });
 
     return withLicenceFlag(updated);

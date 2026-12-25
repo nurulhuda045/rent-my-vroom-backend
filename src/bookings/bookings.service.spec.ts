@@ -433,6 +433,28 @@ describe('BookingsService online payment + concurrency', () => {
     expect(prisma.booking.create).toHaveBeenCalled();
   });
 
+  it('refuses an unverified renter if the vehicle became registered before the lock', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue({
+      ...approvedRenter(renterId),
+      licenseStatus: LicenseStatus.PENDING,
+    });
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      registrationType: VehicleRegistration.LOW_SPEED_EV,
+    });
+    prisma.vehicle.count.mockImplementation(({ where }: any) =>
+      Promise.resolve(where.registrationType ? 0 : 1),
+    );
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toThrow('Verify your driving licence');
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+
   it('ignores licence expiry for a low-speed EV', async () => {
     const { service, prisma } = makeService();
     const renterId = randomUUID();

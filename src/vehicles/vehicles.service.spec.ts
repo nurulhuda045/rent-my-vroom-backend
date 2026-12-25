@@ -223,7 +223,9 @@ describe('VehiclesService listing types', () => {
           .mockImplementation(({ data }) => Promise.resolve({ ...existing, ...data })),
       },
       booking: { count: jest.fn().mockResolvedValue(upcoming) },
+      $executeRaw: jest.fn(),
     } as any;
+    prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     return { prisma, service: new VehiclesService(prisma, makeUploadsService()) };
   };
 
@@ -310,6 +312,7 @@ describe('VehiclesService listing types', () => {
       }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.vehicle.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).toHaveBeenCalled(); // same lock as booking creation
 
     // A price change on the same vehicle is fine.
     await service.update('v', merchantId, { pricePerDay: 299 });

@@ -227,6 +227,18 @@ export class BookingsService {
         throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
       }
 
+      // Re-check the licence rule under the lock: the merchant may have turned
+      // a low-speed EV into a registered vehicle since the read above (the
+      // type change takes the same lock).
+      if (renter.licenseStatus !== LicenseStatus.APPROVED) {
+        const stillLicenceFree = await tx.vehicle.count({
+          where: { id: dto.vehicleId, registrationType: VehicleRegistration.LOW_SPEED_EV },
+        });
+        if (stillLicenceFree === 0) {
+          throw new ForbiddenException(ERROR_MESSAGES.BOOKING_LICENCE_REQUIRED);
+        }
+      }
+
       const overlapping = await this.findOverlappingBooking(dto.vehicleId, startDate, endDate, tx);
 
       if (overlapping) {
