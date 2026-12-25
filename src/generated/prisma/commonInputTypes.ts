@@ -531,6 +531,23 @@ export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonFilter<$PrismaModel>
 }
 
+export type EnumDeletionRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+}
+
+export type EnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1028,6 +1045,23 @@ export type NestedJsonFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
+}
+
+export type NestedEnumDeletionRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+}
+
+export type NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
 }
 
 

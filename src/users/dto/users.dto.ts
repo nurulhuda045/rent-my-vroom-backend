@@ -116,3 +116,16 @@ export class UpdateProfileDto {
   @Max(180)
   longitude?: number;
 }
+
+export class CreateDeletionRequestDto {
+  @ApiProperty({
+    required: false,
+    maxLength: 1000,
+    example: 'Closing my rental business',
+    description: 'Why the merchant wants to close the account (shown to admins)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}

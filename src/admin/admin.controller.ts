@@ -19,6 +19,8 @@ import { AdminService } from './admin.service';
 import {
   AdminBookingsQueryDto,
   AdminDashboardActivityQueryDto,
+  AdminDeletionDecisionDto,
+  AdminDeletionRequestsQueryDto,
   AdminKycDecisionDto,
   AdminKycQueryDto,
   AdminLicensesQueryDto,
@@ -91,6 +93,42 @@ export class AdminController {
   @Patch('kyc/:id/reject')
   rejectKyc(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AdminKycDecisionDto) {
     return this.adminService.rejectKyc(id, dto);
+  }
+
+  @Get('deletion-requests')
+  @ApiOperation({
+    summary: 'Merchant account deletion requests (filter with ?status=PENDING)',
+  })
+  getDeletionRequests(@Query() query: AdminDeletionRequestsQueryDto) {
+    return this.adminService.getDeletionRequests(query);
+  }
+
+  @Get('deletion-requests/:id')
+  getDeletionRequest(@Param('id', ParseUUIDPipe) id: string) {
+    return this.adminService.getDeletionRequest(id);
+  }
+
+  @Patch('deletion-requests/:id/approve')
+  @ApiOperation({
+    summary: 'Approve: close the merchant account and email them the note',
+    description: '409 while the merchant has pending, accepted or refunding bookings.',
+  })
+  approveDeletionRequest(
+    @GetUser('id') adminId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AdminDeletionDecisionDto,
+  ) {
+    return this.adminService.decideDeletionRequest(adminId, id, true, dto.note);
+  }
+
+  @Patch('deletion-requests/:id/reject')
+  @ApiOperation({ summary: 'Reject: keep the account and email the merchant the note' })
+  rejectDeletionRequest(
+    @GetUser('id') adminId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AdminDeletionDecisionDto,
+  ) {
+    return this.adminService.decideDeletionRequest(adminId, id, false, dto.note);
   }
 
   @Get('vehicles')

@@ -107,7 +107,8 @@ export class VehiclesService {
 
   async findOne(id: string) {
     const vehicle = await this.prisma.vehicle.findUnique({
-      where: { id },
+      // A closed merchant account's cars are no longer listed.
+      where: { id, merchant: { deletedAt: null } },
       include: {
         merchant: {
           select: PUBLIC_MERCHANT_FIELDS,
@@ -339,7 +340,8 @@ export class VehiclesService {
           ${distanceSql} AS "distanceKm"
         FROM "Vehicle" v
         INNER JOIN "User" m ON m.id = v."merchantId"
-        WHERE m."latitude" IS NOT NULL
+        WHERE m."deletedAt" IS NULL
+          AND m."latitude" IS NOT NULL
           AND m."longitude" IS NOT NULL
           AND CAST(m."latitude" AS double precision) BETWEEN ${bounds.minLatitude} AND ${bounds.maxLatitude}
           AND ${this.buildLongitudeBoundsSql(bounds)}
@@ -355,6 +357,7 @@ export class VehiclesService {
 
   private buildVehicleWhereInput(criteria: VehicleSearchCriteria): Prisma.VehicleWhereInput {
     return {
+      merchant: { deletedAt: null },
       ...(criteria.isAvailable !== undefined ? { isAvailable: criteria.isAvailable } : {}),
       ...this.buildAvailabilityWindowWhere(criteria),
     };

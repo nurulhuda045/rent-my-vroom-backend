@@ -11,8 +11,8 @@ import {
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { GetUser } from '../common/decorators/get-user.decorator';
-import { Throttle } from '@nestjs/throttler';
 import { RATE_LIMITS } from '../common/constants/config';
+import { ThrottleBySubject } from '../common/throttling/app-throttler.guard';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -23,7 +23,11 @@ export class AuthController {
 
   @Post('send-otp')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: RATE_LIMITS.SEND_OTP_LIMIT, ttl: RATE_LIMITS.SEND_OTP_TTL } })
+  @ThrottleBySubject(
+    'phone',
+    { limit: RATE_LIMITS.SEND_OTP_PER_PHONE_LIMIT, ttl: RATE_LIMITS.SEND_OTP_TTL },
+    { limit: RATE_LIMITS.SEND_OTP_PER_IP_LIMIT, ttl: RATE_LIMITS.SEND_OTP_TTL },
+  )
   @ApiOperation({ summary: 'Send OTP to phone number via WhatsApp' })
   @ApiResponse({ status: 200, description: 'OTP sent successfully' })
   @ApiResponse({ status: 429, description: 'Too many OTP requests - resend cooldown active' })
@@ -33,7 +37,11 @@ export class AuthController {
 
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: RATE_LIMITS.VERIFY_OTP_LIMIT, ttl: RATE_LIMITS.VERIFY_OTP_TTL } })
+  @ThrottleBySubject(
+    'phone',
+    { limit: RATE_LIMITS.VERIFY_OTP_PER_PHONE_LIMIT, ttl: RATE_LIMITS.VERIFY_OTP_TTL },
+    { limit: RATE_LIMITS.VERIFY_OTP_PER_IP_LIMIT, ttl: RATE_LIMITS.VERIFY_OTP_TTL },
+  )
   @ApiOperation({ summary: 'Verify OTP and authenticate user' })
   @ApiResponse({ status: 200, description: 'OTP verified successfully, user authenticated' })
   @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
@@ -88,7 +96,10 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: RATE_LIMITS.REFRESH_LIMIT, ttl: RATE_LIMITS.REFRESH_TTL } })
+  @ThrottleBySubject('refreshToken', {
+    limit: RATE_LIMITS.REFRESH_PER_TOKEN_LIMIT,
+    ttl: RATE_LIMITS.REFRESH_TTL,
+  })
   @ApiOperation({ summary: 'Refresh access token' })
   @ApiResponse({ status: 200, description: 'Token successfully refreshed' })
   @ApiResponse({ status: 401, description: 'Invalid refresh token' })

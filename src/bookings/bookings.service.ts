@@ -46,7 +46,19 @@ const BOOKING_MERCHANT_FIELDS = {
   country: true,
   latitude: true,
   longitude: true,
+  deletedAt: true,
 } as const;
+
+/**
+ * A merchant who closed their account keeps a placeholder phone ("deleted:<id>")
+ * so the row stays unique; never show that to a renter as a number to call.
+ */
+function presentMerchant<
+  T extends { merchant?: { phone?: string | null; deletedAt?: Date | null } | null },
+>(booking: T): T {
+  if (!booking?.merchant?.deletedAt) return booking;
+  return { ...booking, merchant: { ...booking.merchant, phone: null } };
+}
 
 /**
  * ONLINE bookings that haven't been paid are the renter's draft: merchants
@@ -157,7 +169,7 @@ export class BookingsService {
       throw new NotFoundException(ERROR_MESSAGES.VEHICLE_NOT_FOUND);
     }
 
-    if (!vehicle.isAvailable) {
+    if (!vehicle.isAvailable || vehicle.merchant.deletedAt) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
     }
 
@@ -200,6 +212,15 @@ export class BookingsService {
     // Overlap check + insert run under a per-vehicle lock so two renters
     // booking the same car at the same moment can't both succeed.
     const booking = await this.withVehicleLock(dto.vehicleId, async (tx) => {
+      // Re-check under the lock: the merchant may have switched the car off or
+      // closed their account (which takes the same lock) since the read above.
+      const stillListed = await tx.vehicle.count({
+        where: { id: dto.vehicleId, isAvailable: true, merchant: { deletedAt: null } },
+      });
+      if (stillListed === 0) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
+      }
+
       const overlapping = await this.findOverlappingBooking(dto.vehicleId, startDate, endDate, tx);
 
       if (overlapping) {
@@ -245,7 +266,7 @@ export class BookingsService {
     });
 
     const rates = await this.pricingService.getRates();
-    return bookings.map((booking) => ({
+    return bookings.map(presentMerchant).map((booking) => ({
       ...booking,
       priceBreakup: computePriceBreakup(
         Number(booking.totalPrice),
@@ -287,7 +308,7 @@ export class BookingsService {
       where: { bookingId, receiverId: userId, isRead: false },
     });
 
-    return { ...(await this.withBreakup(booking)), unreadMessages };
+    return { ...(await this.withBreakup(presentMerchant(booking))), unreadMessages };
   }
 
   async findMerchantBookings(merchantId: string, source?: BookingSource) {
@@ -543,6 +564,76 @@ export class BookingsService {
     });
   }
 
+  /**
+   * Merchant cancels an ONLINE booking they already accepted (car broke down,
+   * double-booked elsewhere, ...). Allowed only before the trip starts. The
+   * renter is always refunded in full through the normal refund path, which
+   * also cancels the invoice; the booking leaves the merchant's earnings and
+   * statement because those only count ACCEPTED/COMPLETED bookings.
+   */
+  async cancelByMerchant(bookingId: string, merchantId: string, reason: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { renter: true, vehicle: true },
+    });
+
+    if (!booking) {
+      throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
+    }
+    if (booking.merchantId !== merchantId) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_MANAGE_UNAUTHORIZED);
+    }
+    if (booking.source !== BookingSource.ONLINE) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_ONLINE_ONLY);
+    }
+    if (booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_MERCHANT_CANCEL_NOT_ALLOWED);
+    }
+    if (booking.startDate <= new Date()) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_MERCHANT_CANCEL_STARTED);
+    }
+
+    const trimmedReason = reason.trim();
+    const updated = await this.transitionStatus(
+      bookingId,
+      [BookingStatus.ACCEPTED],
+      {
+        status: BookingStatus.CANCELLED,
+        cancelledAt: new Date(),
+        cancellationReason: `Cancelled by merchant: ${trimmedReason}`,
+      },
+      {
+        vehicle: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
+      },
+    );
+
+    await this.paymentsService.cancelOpenOrders(bookingId);
+    await this.paymentsService.refundBooking(bookingId, 'Cancelled by merchant');
+
+    if (booking.renter) {
+      await this.messagingService.notifyBookingCancelledByMerchantRenter(
+        booking.renter.email,
+        booking.renter.firstName,
+        booking.renter.phone,
+        updated,
+        trimmedReason,
+      );
+    }
+
+    // Re-read so the response shows the refund state.
+    const result = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        vehicle: true,
+        renter: { select: BOOKING_RENTER_FIELDS },
+        merchant: { select: BOOKING_MERCHANT_FIELDS },
+      },
+    });
+    return this.withBreakup(result);
+  }
+
   // ---------------------------------------------------------------------------
   // OFFLINE booking flow (merchant-initiated walk-in)
   // ---------------------------------------------------------------------------
@@ -605,6 +696,15 @@ export class BookingsService {
     const status = createAsCompleted ? BookingStatus.COMPLETED : BookingStatus.ACCEPTED;
 
     const booking = await this.withVehicleLock(dto.vehicleId, async (tx) => {
+      // Re-check under the lock: the merchant may have closed their account
+      // (which takes the same lock) while this request was in flight.
+      const stillOwned = await tx.vehicle.count({
+        where: { id: dto.vehicleId, merchantId, merchant: { deletedAt: null } },
+      });
+      if (stillOwned === 0) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_VEHICLE_UNAVAILABLE);
+      }
+
       // Offline bookings share inventory with online bookings. A back-dated
       // COMPLETED entry does not block future dates (it's already finished).
       if (!createAsCompleted) {

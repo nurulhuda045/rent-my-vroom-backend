@@ -17,6 +17,7 @@ import {
   CreateOfflineBookingDto,
   MerchantBookingsQueryDto,
   UpdateBookingStatusDto,
+  MerchantCancelBookingDto,
   UpdateOfflinePaymentDto,
 } from './dto/bookings.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -145,6 +146,29 @@ export class BookingsController {
   @ApiResponse({ status: 403, description: 'Can only cancel your own bookings' })
   async cancelBooking(@Param('id', ParseUUIDPipe) id: string, @GetUser('id') renterId: string) {
     return this.bookingsService.cancelBooking(id, renterId);
+  }
+
+  @Patch(':id/merchant-cancel')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({
+    summary: 'Cancel an accepted online booking before the trip starts (Merchant only)',
+    description:
+      'The renter is refunded in full, the invoice is cancelled and the booking drops out of earnings. The reason is shown to the renter.',
+  })
+  @ApiResponse({ status: 200, description: 'Booking cancelled and refund started' })
+  @ApiResponse({
+    status: 400,
+    description: 'Not an accepted online booking, or the trip has started',
+  })
+  @ApiResponse({ status: 403, description: 'Can only manage your own bookings' })
+  @ApiResponse({ status: 409, description: 'Booking changed in the meantime' })
+  async cancelByMerchant(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser('id') merchantId: string,
+    @Body() dto: MerchantCancelBookingDto,
+  ) {
+    return this.bookingsService.cancelByMerchant(id, merchantId, dto.reason);
   }
 
   @Patch(':id/offline/payment')

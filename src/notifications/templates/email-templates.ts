@@ -101,7 +101,7 @@ export function renderNewBookingMerchant(
         <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
         <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
         <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
-        <li><strong>Total Price:</strong> $${escapeHtml(String(booking.totalPrice))}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
       </ul>
       <p>Please log in to your account to accept or reject this booking.</p>
       ${footer()}
@@ -122,7 +122,7 @@ export function renderBookingAccepted(
         <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
         <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
         <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
-        <li><strong>Total Price:</strong> $${escapeHtml(String(booking.totalPrice))}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
       </ul>
       ${notes ? `<p><strong>Merchant Notes:</strong> ${escapeHtml(String(notes))}</p>` : ''}
       <p>Please contact the merchant to arrange pickup details.</p>
@@ -164,9 +164,61 @@ export function renderBookingCancelledMerchant(
         <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
         <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
         <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
-        <li><strong>Total Price:</strong> $${escapeHtml(String(booking.totalPrice))}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
       </ul>
       <p>The vehicle is now available for other bookings.</p>
+      ${footer()}
+    `;
+  return { subject, html };
+}
+
+export function renderBookingCancelledByMerchantRenter(
+  firstName: string | null | undefined,
+  booking: BookingEmailPayload,
+  reason: string,
+): { subject: string; html: string } {
+  const subject = 'Your Booking Was Cancelled by the Merchant';
+  const html = `
+      <h1>Hello ${greeting(firstName)},</h1>
+      <p>Unfortunately, the merchant has cancelled your confirmed booking:</p>
+      <ul>
+        <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
+        <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
+        <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
+      </ul>
+      <p><strong>Reason given:</strong> ${escapeHtml(reason)}</p>
+      <p>Your payment will be refunded in full to your original payment method. We apologise for the inconvenience.</p>
+      ${footer()}
+    `;
+  return { subject, html };
+}
+
+export function renderAccountDeletionApproved(
+  firstName: string | null | undefined,
+  note: string,
+): { subject: string; html: string } {
+  const subject = 'Your Routrip merchant account has been closed';
+  const html = `
+      <h1>Hello ${greeting(firstName)},</h1>
+      <p>We have reviewed your request and closed your Routrip merchant account. Your contact details have been removed and your cars are no longer listed.</p>
+      <p><strong>Note from our team:</strong> ${escapeHtml(note)}</p>
+      <p>Tax invoices for past bookings are kept as the law requires. You can sign up again with the same phone number at any time.</p>
+      ${footer()}
+    `;
+  return { subject, html };
+}
+
+export function renderAccountDeletionRejected(
+  firstName: string | null | undefined,
+  note: string,
+): { subject: string; html: string } {
+  const subject = 'Update on your account deletion request';
+  const html = `
+      <h1>Hello ${greeting(firstName)},</h1>
+      <p>We have reviewed your request to close your Routrip merchant account and have not closed it yet.</p>
+      <p><strong>Reason:</strong> ${escapeHtml(note)}</p>
+      <p>Your account stays active. You can send a new request from the merchant portal when you are ready.</p>
       ${footer()}
     `;
   return { subject, html };
@@ -203,7 +255,7 @@ export function renderBookingAutoCancelledRenter(
         <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
         <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
         <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
-        <li><strong>Total Price:</strong> $${escapeHtml(String(booking.totalPrice))}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
       </ul>
       <p>We apologise for the inconvenience. Please browse other available vehicles on our platform.</p>
       ${footer()}
@@ -223,7 +275,7 @@ export function renderBookingAutoCancelledMerchant(
         <li><strong>Vehicle:</strong> ${escapeHtml(`${booking.vehicle.make ?? ''} ${booking.vehicle.model ?? ''}`.trim())}</li>
         <li><strong>Start Date:</strong> ${escapeHtml(new Date(booking.startDate).toLocaleDateString())}</li>
         <li><strong>End Date:</strong> ${escapeHtml(new Date(booking.endDate).toLocaleDateString())}</li>
-        <li><strong>Total Price:</strong> $${escapeHtml(String(booking.totalPrice))}</li>
+        <li><strong>Total Price:</strong> ₹${escapeHtml(String(booking.totalPrice))}</li>
       </ul>
       <p>To avoid missing future bookings, please respond to requests promptly — within <strong>1 hour</strong> for same-day bookings and <strong>24 hours</strong> for future bookings.</p>
       ${footer()}

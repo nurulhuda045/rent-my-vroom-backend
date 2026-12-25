@@ -1,11 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { KYCService } from '../kyc/kyc.service';
+import { MessagingService } from '../messaging/messaging.service';
+import { ERROR_MESSAGES } from '../common';
 import {
   AdminBookingsQueryDto,
   AdminDashboardActivityQueryDto,
+  AdminDeletionRequestsQueryDto,
   AdminKycDecisionDto,
   AdminKycQueryDto,
   AdminLicensesQueryDto,
@@ -19,6 +22,7 @@ import {
 import {
   BookingSource,
   BookingStatus,
+  DeletionRequestStatus,
   KYCStatus,
   LicenseStatus,
   Role,
@@ -26,13 +30,140 @@ import {
 
 type SortOrder = 'asc' | 'desc';
 
+const DELETION_REQUEST_INCLUDE = {
+  user: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      businessName: true,
+      phone: true,
+      email: true,
+      deletedAt: true,
+      createdAt: true,
+      _count: { select: { vehicles: true, bookingsAsMerchant: true } },
+    },
+  },
+  reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+} satisfies Prisma.AccountDeletionRequestInclude;
+
 @Injectable()
 export class AdminService {
   constructor(
     private prisma: PrismaService,
     private usersService: UsersService,
     private kycService: KYCService,
+    private messagingService: MessagingService,
   ) {}
+
+  // ---------------------------------------------------------------------------
+  // Merchant account deletion requests
+  // ---------------------------------------------------------------------------
+
+  async getDeletionRequests(query: AdminDeletionRequestsQueryDto) {
+    const where: Prisma.AccountDeletionRequestWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.search
+        ? {
+            user: {
+              OR: [
+                { phone: { contains: query.search, mode: 'insensitive' } },
+                { email: { contains: query.search, mode: 'insensitive' } },
+                { businessName: { contains: query.search, mode: 'insensitive' } },
+                { firstName: { contains: query.search, mode: 'insensitive' } },
+                { lastName: { contains: query.search, mode: 'insensitive' } },
+              ],
+            },
+          }
+        : {}),
+    };
+    const [items, total] = await this.paginate(this.prisma.accountDeletionRequest, query, {
+      where,
+      include: DELETION_REQUEST_INCLUDE,
+    });
+    const withCounts = await Promise.all(
+      (items as any[]).map(async (item) => this.withBlockingBookings(item)),
+    );
+    return this.paginatedResponse(withCounts, total, query);
+  }
+
+  async getDeletionRequest(id: string) {
+    const request = await this.prisma.accountDeletionRequest.findUnique({
+      where: { id },
+      include: DELETION_REQUEST_INCLUDE,
+    });
+    if (!request) {
+      throw new NotFoundException(ERROR_MESSAGES.DELETION_REQUEST_NOT_FOUND);
+    }
+    return this.withBlockingBookings(request);
+  }
+
+  /**
+   * Approve (close the account) or reject (keep it). Either way the note is
+   * saved on the request and emailed to the merchant.
+   */
+  async decideDeletionRequest(adminId: string, id: string, approve: boolean, note: string) {
+    const request = await this.prisma.accountDeletionRequest.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, phone: true, email: true, firstName: true } } },
+    });
+    if (!request) {
+      throw new NotFoundException(ERROR_MESSAGES.DELETION_REQUEST_NOT_FOUND);
+    }
+    if (request.status !== DeletionRequestStatus.PENDING) {
+      throw new ConflictException(ERROR_MESSAGES.DELETION_REQUEST_NOT_PENDING);
+    }
+
+    const reviewNote = note.trim();
+    const decision = {
+      status: approve ? DeletionRequestStatus.APPROVED : DeletionRequestStatus.REJECTED,
+      reviewNote,
+      reviewedById: adminId,
+      reviewedAt: new Date(),
+    };
+    // Claim the request atomically so two admins (or a withdrawal) can't race.
+    const claim = async (client: any) => {
+      const claimed = await client.accountDeletionRequest.updateMany({
+        where: { id, status: DeletionRequestStatus.PENDING },
+        data: decision,
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException(ERROR_MESSAGES.DELETION_REQUEST_NOT_PENDING);
+      }
+    };
+
+    // Contact details are erased on approval, so keep them for the email.
+    const { email, firstName } = request.user;
+
+    if (approve) {
+      try {
+        await this.usersService.closeMerchantAccount(request.user, claim);
+      } catch (error) {
+        if (
+          error instanceof ConflictException &&
+          error.message === ERROR_MESSAGES.ACCOUNT_DELETE_MERCHANT_ACTIVE_BOOKINGS
+        ) {
+          throw new ConflictException(ERROR_MESSAGES.DELETION_REQUEST_ACTIVE_BOOKINGS);
+        }
+        throw error;
+      }
+    } else {
+      await claim(this.prisma);
+    }
+
+    await this.messagingService.notifyAccountDeletionDecision(email, firstName, approve, reviewNote);
+    return this.getDeletionRequest(id);
+  }
+
+  private async withBlockingBookings<T extends { userId: string; status: DeletionRequestStatus }>(
+    request: T,
+  ) {
+    const blockingBookings =
+      request.status === DeletionRequestStatus.PENDING
+        ? await this.usersService.countBlockingMerchantBookings(request.userId)
+        : 0;
+    return { ...request, blockingBookings };
+  }
 
   async getDashboardSummary() {
     const now = new Date();
@@ -51,7 +182,7 @@ export class AdminService {
       offlineCollected,
     ] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.user.count({ where: { role: Role.MERCHANT } }),
+      this.prisma.user.count({ where: { role: Role.MERCHANT, deletedAt: null } }),
       this.prisma.user.count({ where: { role: Role.RENTER } }),
       this.prisma.vehicle.count(),
       this.prisma.booking.count({

@@ -542,11 +542,12 @@ export class AuthService implements OnModuleInit {
           role: true,
           phoneVerified: true,
           registrationStep: true,
+          deletedAt: true,
         },
       });
 
-      if (!user) {
-        this.logger.warn(`User not found for userId: ${userId}`);
+      if (!user || user.deletedAt) {
+        this.logger.warn(`User not found or deleted for userId: ${userId}`);
         return null;
       }
 

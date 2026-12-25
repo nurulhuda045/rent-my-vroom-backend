@@ -35,6 +35,15 @@ export class MessagesService {
       throw new BadRequestException(ERROR_MESSAGES.MESSAGE_NO_RECIPIENT);
     }
 
+    // The other side closed their account.
+    const receiver = await this.prisma.user.findUnique({
+      where: { id: receiverId },
+      select: { deletedAt: true },
+    });
+    if (!receiver || receiver.deletedAt) {
+      throw new BadRequestException(ERROR_MESSAGES.MESSAGE_RECIPIENT_DELETED);
+    }
+
     const message = await this.prisma.message.create({
       data: {
         bookingId,

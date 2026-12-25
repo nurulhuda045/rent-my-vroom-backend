@@ -9,9 +9,9 @@ schemas are in Swagger at `/api` (enabled outside production, or with
 
 | Step | Call |
 | --- | --- |
-| Send code | `POST /auth/send-otp` `{ phone: "+91…", role: "RENTER" }` — limited to 5 per 10 min per IP |
-| Verify code | `POST /auth/verify-otp` `{ phone, otp: "6 digits", role: "RENTER" }` → `{ user, accessToken, refreshToken }` — 10 per 10 min per IP |
-| Refresh | `POST /auth/refresh` `{ refreshToken }` (send only this field) → new pair; the old refresh token stops working |
+| Send code | `POST /auth/send-otp` `{ phone: "+91…", role: "RENTER" }` — 5 per 10 min per phone number, 30 per IP |
+| Verify code | `POST /auth/verify-otp` `{ phone, otp: "6 digits", role: "RENTER" }` → `{ user, accessToken, refreshToken }` — 10 per 10 min per phone number, 60 per IP |
+| Refresh | `POST /auth/refresh` `{ refreshToken }` (send only this field) → new pair; the old refresh token stops working. 10 per minute per token |
 | Profile | `POST /auth/complete-profile/renter` `{ firstName, lastName, email? }` → 201 |
 | Upload URL | `POST /uploads/presign` `{ fileName, contentType, fileType }` → `{ uploadUrl, key, publicUrl }`; then `PUT` the file to `uploadUrl` with the same `Content-Type` |
 | KYC | `POST /auth/submit-kyc` `{ licenseNumber, licenseImageKey, holderPhotoKey, licenseExpiryDate: "YYYY-MM-DD" }` → 201 |
@@ -110,10 +110,12 @@ Online bookings must be paid to be confirmed.
 | ACCEPTED | PAID | Confirmed |
 | REJECTED | REFUNDED / REFUND_PENDING | Merchant declined; refunded |
 | CANCELLED | null/UNPAID | Released — not paid in time, or you withdrew it |
-| CANCELLED | REFUNDED / REFUND_PENDING | Cancelled after paying (by you, or the merchant didn't answer); refunded |
+| CANCELLED | REFUNDED / REFUND_PENDING | Cancelled after paying (by you, by the merchant, or the merchant didn't answer); refunded |
 | COMPLETED | PAID | Trip finished — you can review it |
 
-`cancellationReason` says why a booking was cancelled.
+`cancellationReason` says why a booking was cancelled. A merchant can cancel a
+confirmed booking before the trip starts; it then reads
+`"Cancelled by merchant: <their reason>"` and the renter is refunded in full.
 
 - Cancel: `PATCH /bookings/:id/cancel`. An unpaid request can be withdrawn any
   time; a paid one only until the cancellation window before the start
@@ -145,7 +147,11 @@ merchant's GSTIN if set), numbered `RTP/<financial year>/<6 digits>`, e.g.
 ## After booking
 
 - `GET /bookings/:id` → booking with `vehicle`, `merchant` (name, business,
-  phone, email, address, coordinates), `review`, `unreadMessages`.
+  phone, email, address, coordinates, `deletedAt`), `review`, `unreadMessages`.
+- If the merchant has closed their account, `merchant.deletedAt` is set,
+  `merchant.businessName` is `"Deleted merchant"`, `merchant.phone` is `null`
+  and other contact fields are empty: hide call/chat buttons. The trip and its
+  invoice stay available. Sending a message returns 400.
 - Messages: `POST /messages/:bookingId` `{ content }` (1–2000 chars),
   `GET /messages/:bookingId` (marks received messages read).
 - Review a COMPLETED booking: `POST /reviews` `{ bookingId, rating: 1-5, comment? }`.

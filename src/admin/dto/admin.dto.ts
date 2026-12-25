@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
@@ -8,10 +9,13 @@ import {
   IsUUID,
   Max,
   Min,
+  IsNotEmpty,
+  MaxLength,
 } from 'class-validator';
 import {
   BookingSource,
   BookingStatus,
+  DeletionRequestStatus,
   KYCStatus,
   LicenseStatus,
   RegistrationStep,
@@ -127,6 +131,24 @@ export class AdminLicenseDecisionDto {
   @IsEnum(LicenseStatus)
   @IsIn([LicenseStatus.APPROVED, LicenseStatus.REJECTED])
   status: LicenseStatus;
+}
+
+export class AdminDeletionRequestsQueryDto extends AdminListQueryDto {
+  @IsOptional()
+  @IsEnum(DeletionRequestStatus)
+  status?: DeletionRequestStatus;
+}
+
+export class AdminDeletionDecisionDto {
+  @ApiProperty({
+    example: 'All bookings are settled; account closed as requested.',
+    description: 'Reason or feedback, emailed to the merchant',
+    maxLength: 1000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  note: string;
 }
 
 export class AdminKycDecisionDto {

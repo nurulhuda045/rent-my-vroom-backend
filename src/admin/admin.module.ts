@@ -3,9 +3,10 @@ import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { UsersModule } from '../users/users.module';
 import { KYCModule } from '../kyc/kyc.module';
+import { MessagingModule } from '../messaging/messaging.module';
 
 @Module({
-  imports: [UsersModule, KYCModule],
+  imports: [UsersModule, KYCModule, MessagingModule],
   controllers: [AdminController],
   providers: [AdminService],
 })

@@ -18,7 +18,7 @@ import { PricingService } from '../pricing/pricing.service';
 const makeService = () => {
   const prisma: any = {
     user: { findUnique: jest.fn() },
-    vehicle: { findUnique: jest.fn() },
+    vehicle: { findUnique: jest.fn(), count: jest.fn().mockResolvedValue(1) },
     message: { count: jest.fn().mockResolvedValue(0) },
     booking: {
       create: jest.fn(),
@@ -37,6 +37,7 @@ const makeService = () => {
     notifyBookingCancelledMerchant: jest.fn(),
     notifyBookingAccepted: jest.fn(),
     notifyBookingRejected: jest.fn(),
+    notifyBookingCancelledByMerchantRenter: jest.fn(),
   } as any;
 
   const systemConfigService = {
@@ -468,5 +469,141 @@ describe('BookingsService.findOneForUser', () => {
     });
 
     await expect(service.findOneForUser('b1', 'm')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('BookingsService.cancelByMerchant', () => {
+  const acceptedOnline = (merchantId: string, overrides: any = {}) => ({
+    id: 'b1',
+    merchantId,
+    source: 'ONLINE',
+    status: BookingStatus.ACCEPTED,
+    paymentStatus: BookingPaymentStatus.PAID,
+    startDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    endDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
+    totalPrice: 500,
+    renter: { email: 'r@test.com', firstName: 'Ria', phone: '+919800000001' },
+    vehicle: { make: 'Maruti', model: 'Swift' },
+    ...overrides,
+  });
+
+  it('cancels, refunds in full and tells the renter with the reason', async () => {
+    const { service, prisma, paymentsService, messagingService } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue(acceptedOnline(merchantId));
+
+    await service.cancelByMerchant('b1', merchantId, '  Car failed its service check ');
+
+    const update = prisma.booking.updateMany.mock.calls[0][0];
+    expect(update.where).toEqual({ id: 'b1', status: { in: [BookingStatus.ACCEPTED] } });
+    expect(update.data.status).toBe(BookingStatus.CANCELLED);
+    expect(update.data.cancellationReason).toBe(
+      'Cancelled by merchant: Car failed its service check',
+    );
+    expect(paymentsService.cancelOpenOrders).toHaveBeenCalledWith('b1');
+    expect(paymentsService.refundBooking).toHaveBeenCalledWith('b1', 'Cancelled by merchant');
+    expect(messagingService.notifyBookingCancelledByMerchantRenter).toHaveBeenCalledWith(
+      'r@test.com',
+      'Ria',
+      '+919800000001',
+      expect.anything(),
+      'Car failed its service check',
+    );
+  });
+
+  it("refuses another merchant's booking", async () => {
+    const { service, prisma, paymentsService } = makeService();
+    prisma.booking.findUnique.mockResolvedValue(acceptedOnline(randomUUID()));
+
+    await expect(service.cancelByMerchant('b1', randomUUID(), 'x')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(paymentsService.refundBooking).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a pending request', { status: BookingStatus.PENDING }],
+    ['a completed trip', { status: BookingStatus.COMPLETED }],
+    ['a walk-in booking', { source: 'OFFLINE' }],
+    ['a trip that already started', { startDate: new Date(Date.now() - 60 * 1000) }],
+  ])('refuses %s', async (_label, overrides) => {
+    const { service, prisma, paymentsService } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue(acceptedOnline(merchantId, overrides));
+
+    await expect(service.cancelByMerchant('b1', merchantId, 'x')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+    expect(paymentsService.refundBooking).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 and refunds nothing when the renter cancelled first', async () => {
+    const { service, prisma, paymentsService } = makeService();
+    const merchantId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue(acceptedOnline(merchantId));
+    prisma.booking.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.cancelByMerchant('b1', merchantId, 'x')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(paymentsService.refundBooking).not.toHaveBeenCalled();
+  });
+});
+
+describe('BookingsService.create against closed listings', () => {
+  it('refuses a car whose merchant closed their account', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(approvedRenter(renterId));
+    prisma.vehicle.findUnique.mockResolvedValue({
+      ...availableVehicle(vehicleId, randomUUID()),
+      merchant: { deletedAt: new Date() },
+    });
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('re-checks the listing under the vehicle lock', async () => {
+    const { service, prisma } = makeService();
+    const renterId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.user.findUnique.mockResolvedValue(approvedRenter(renterId));
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, randomUUID()));
+    prisma.vehicle.count.mockResolvedValue(0);
+
+    await expect(
+      service.create(renterId, { vehicleId, startDate: inDays(2), endDate: inDays(3) }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BookingsService.createOffline against a closing account', () => {
+  it('re-checks the merchant account under the vehicle lock', async () => {
+    const { service, prisma } = makeService();
+    const merchantId = randomUUID();
+    const vehicleId = randomUUID();
+    prisma.vehicle.findUnique.mockResolvedValue(availableVehicle(vehicleId, merchantId));
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.vehicle.count.mockResolvedValue(0);
+
+    await expect(
+      service.createOffline(merchantId, {
+        vehicleId,
+        startDate: inDays(2),
+        endDate: inDays(3),
+        offlineCustomerName: 'Walk In',
+        offlineCustomerPhone: '+919877777777',
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.vehicle.count).toHaveBeenCalledWith({
+      where: { id: vehicleId, merchantId, merchant: { deletedAt: null } },
+    });
+    expect(prisma.booking.create).not.toHaveBeenCalled();
   });
 });

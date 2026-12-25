@@ -75,10 +75,16 @@ export const BOOKING_CONFIG = {
 export const RATE_LIMITS = {
   DEFAULT_TTL: 60000, // 1 minute
   DEFAULT_LIMIT: 120, // requests per minute per client IP (override with RATE_LIMIT_PER_MINUTE)
+  // Sign-in codes are limited per phone number (the real protection) and,
+  // more loosely, per IP so a shared address (the merchant portal's server,
+  // mobile carrier NAT) doesn't lock out everyone behind it.
   SEND_OTP_TTL: 10 * 60000, // 10 minutes
-  SEND_OTP_LIMIT: 5, // OTP sends per IP per 10 minutes
+  SEND_OTP_PER_PHONE_LIMIT: 5, // code sends per phone number per 10 minutes
+  SEND_OTP_PER_IP_LIMIT: 30, // code sends per IP per 10 minutes
   VERIFY_OTP_TTL: 10 * 60000,
-  VERIFY_OTP_LIMIT: 10, // OTP verification attempts per IP per 10 minutes
+  VERIFY_OTP_PER_PHONE_LIMIT: 10, // code checks per phone number per 10 minutes
+  VERIFY_OTP_PER_IP_LIMIT: 60, // code checks per IP per 10 minutes
   REFRESH_TTL: 60000,
-  REFRESH_LIMIT: 20,
+  REFRESH_PER_TOKEN_LIMIT: 10, // refreshes per refresh token per minute
+  // Per-IP refreshes fall under DEFAULT_LIMIT.
 } as const;
