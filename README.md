@@ -329,8 +329,10 @@ To run the production image yourself:
 
 ```bash
 docker build -t routrip-api .
-docker run --env-file .env.production -p 4000:4000 routrip-api   # a file with production values
+docker run --env-file /path/outside/repo/routrip-prod.env -p 4000:4000 routrip-api
 ```
+
+Keep the production values in a file outside the repository (only `.env` is git-ignored).
 
 > **Never run `prisma migrate dev` or `prisma migrate reset` against Neon or any
 > database with real data.** They can drop the schema. Production uses only
