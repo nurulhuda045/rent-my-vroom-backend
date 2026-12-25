@@ -327,4 +327,13 @@ describe('VehiclesService listing types', () => {
       VehicleRegistration.LOW_SPEED_EV,
     );
   });
+
+  it('filters the public list by fuel type, ignoring case', async () => {
+    const prisma = { vehicle: { findMany: jest.fn().mockResolvedValue([]) } } as any;
+    const service = new VehiclesService(prisma, makeUploadsService());
+    await service.findAll({ fuelType: 'electric', vehicleKind: VehicleKind.TWO_WHEELER });
+    const { where } = prisma.vehicle.findMany.mock.calls[0][0];
+    expect(where.fuelType).toEqual({ equals: 'electric', mode: 'insensitive' });
+    expect(where.vehicleKind).toBe(VehicleKind.TWO_WHEELER);
+  });
 });
