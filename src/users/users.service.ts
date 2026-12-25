@@ -56,6 +56,16 @@ export class UsersService {
       throw new BadRequestException(ERROR_MESSAGES.LICENSE_APPROVAL_RENTER_ONLY);
     }
 
+    if (dto.status === LicenseStatus.APPROVED) {
+      const kyc = await this.prisma.kYC.findUnique({
+        where: { userId },
+        select: { licenseExpiryDate: true },
+      });
+      if (kyc && kyc.licenseExpiryDate <= new Date()) {
+        throw new BadRequestException(ERROR_MESSAGES.KYC_LICENCE_EXPIRED);
+      }
+    }
+
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
       data: {

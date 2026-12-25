@@ -151,7 +151,12 @@ export class AdminService {
       await claim(this.prisma);
     }
 
-    await this.messagingService.notifyAccountDeletionDecision(email, firstName, approve, reviewNote);
+    await this.messagingService.notifyAccountDeletionDecision(
+      email,
+      firstName,
+      approve,
+      reviewNote,
+    );
     return this.getDeletionRequest(id);
   }
 
@@ -192,10 +197,14 @@ export class AdminService {
       }),
       this.prisma.booking.count({ where: { status: BookingStatus.COMPLETED } }),
       this.prisma.kYC.count({ where: { status: KYCStatus.PENDING } }),
+      // Renters waiting on a review: licence still pending and something was
+      // actually sent in (a licence photo or a KYC submission).
       this.prisma.user.count({
         where: {
           role: Role.RENTER,
+          deletedAt: null,
           licenseStatus: LicenseStatus.PENDING,
+          OR: [{ licenseUrl: { not: null } }, { kyc: { is: { status: KYCStatus.PENDING } } }],
         },
       }),
       this.prisma.booking.aggregate({
@@ -458,7 +467,9 @@ export class AdminService {
               { make: { contains: query.search, mode: 'insensitive' } },
               { model: { contains: query.search, mode: 'insensitive' } },
               { licensePlate: { contains: query.search, mode: 'insensitive' } },
-              { merchant: { is: { businessName: { contains: query.search, mode: 'insensitive' } } } },
+              {
+                merchant: { is: { businessName: { contains: query.search, mode: 'insensitive' } } },
+              },
             ],
           }
         : {}),
@@ -773,7 +784,9 @@ export class AdminService {
             OR: [
               { offlineCustomerName: { contains: query.search, mode: 'insensitive' } },
               { offlineCustomerPhone: { contains: query.search, mode: 'insensitive' } },
-              { merchant: { is: { businessName: { contains: query.search, mode: 'insensitive' } } } },
+              {
+                merchant: { is: { businessName: { contains: query.search, mode: 'insensitive' } } },
+              },
               { renter: { is: { firstName: { contains: query.search, mode: 'insensitive' } } } },
               { renter: { is: { lastName: { contains: query.search, mode: 'insensitive' } } } },
               { vehicle: { is: { make: { contains: query.search, mode: 'insensitive' } } } },

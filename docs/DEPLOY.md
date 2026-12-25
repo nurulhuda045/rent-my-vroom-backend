@@ -56,9 +56,17 @@ secrets is done by you.
   weak JWT secrets, missing storage settings, or the placeholder payment
   gateway without `PAYMENT_ALLOW_MOCK=true`. The deploy log names what's missing.
 - Swagger docs are off in production; set `SWAGGER_ENABLED=true` to turn them on.
+- Database connections: up to `DB_POOL_MAX` (default 10) per instance. Idle
+  connections close after `DB_POOL_IDLE_MS` (default 60000) so Neon can pause,
+  and `DB_CONNECT_TIMEOUT_MS` (default 15000) leaves time for a paused Neon
+  database to wake. The defaults suit the free plans; no need to set them.
+- Responses are gzipped. Tax, fee and cancellation settings are cached for
+  30 seconds; a change through `PATCH /system-config/:key` applies at once.
 - Tax and fee rates can be changed by an admin without a deploy:
   `PATCH /system-config/BOOKING_TAX_RATE_PERCENT`, `BOOKING_TAX_SPLIT`
   (`CGST_SGST`, `IGST` or `SINGLE`) and `PLATFORM_COMMISSION_PERCENT`.
+  Values out of range are refused: GST 0 to 40, platform fee 0 to 50,
+  `BOOKING_CANCELLATION_WINDOW_HOURS` 0 to 720, at most 2 decimals.
 
 ## Database migrations
 

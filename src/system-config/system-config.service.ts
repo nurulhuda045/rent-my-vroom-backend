@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BOOKING_CONFIG } from '../common';
 
@@ -10,6 +10,42 @@ import { BOOKING_CONFIG } from '../common';
  * instances (if the API is ever scaled out) pick it up within this period.
  */
 export const SYSTEM_CONFIG_CACHE_TTL_MS = 30_000;
+
+type SettingRule =
+  | { kind: 'number'; min: number; max: number }
+  | { kind: 'choice'; options: string[] };
+
+/**
+ * Allowed values for the settings the API reads. Other keys are stored as
+ * given. Ranges: GST up to 40% (the highest slab), platform fee up to 50%,
+ * free cancellation up to 30 days before pickup.
+ */
+export const SETTING_RULES: Record<string, SettingRule> = {
+  BOOKING_TAX_RATE_PERCENT: { kind: 'number', min: 0, max: 40 },
+  BOOKING_TAX_SPLIT: { kind: 'choice', options: ['CGST_SGST', 'IGST', 'SINGLE'] },
+  PLATFORM_COMMISSION_PERCENT: { kind: 'number', min: 0, max: 50 },
+  [BOOKING_CONFIG.CANCELLATION_WINDOW_KEY]: { kind: 'number', min: 0, max: 720 },
+};
+
+/** Returns the value to store (trimmed), or throws if it is out of range. */
+export function validateSetting(key: string, raw: string): string {
+  const value = raw.trim();
+  const rule = SETTING_RULES[key];
+  if (!rule) return raw;
+  if (rule.kind === 'choice') {
+    if (!rule.options.includes(value)) {
+      throw new BadRequestException(`${key} must be one of: ${rule.options.join(', ')}`);
+    }
+    return value;
+  }
+  const number = Number(value);
+  if (!/^\d+(\.\d{1,2})?$/.test(value) || number < rule.min || number > rule.max) {
+    throw new BadRequestException(
+      `${key} must be a number from ${rule.min} to ${rule.max}, with at most 2 decimals`,
+    );
+  }
+  return value;
+}
 
 @Injectable()
 export class SystemConfigService {
@@ -27,7 +63,8 @@ export class SystemConfigService {
     return this.prisma.systemConfig.findMany({ orderBy: { key: 'asc' } });
   }
 
-  async set(key: string, value: string) {
+  async set(key: string, raw: string) {
+    const value = validateSetting(key, raw);
     const saved = await this.prisma.systemConfig.upsert({
       where: { key },
       update: { value },

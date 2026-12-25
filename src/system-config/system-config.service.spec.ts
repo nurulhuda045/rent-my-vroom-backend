@@ -1,4 +1,8 @@
-import { SystemConfigService, SYSTEM_CONFIG_CACHE_TTL_MS } from './system-config.service';
+import {
+  SystemConfigService,
+  SYSTEM_CONFIG_CACHE_TTL_MS,
+  validateSetting,
+} from './system-config.service';
 import { buildPoolConfig } from '../prisma/prisma.service';
 
 describe('SystemConfigService', () => {
@@ -53,6 +57,36 @@ describe('SystemConfigService', () => {
     prisma.systemConfig.findMany.mockRejectedValueOnce(new Error('db down'));
     await expect(service.get('BOOKING_TAX_RATE_PERCENT')).rejects.toThrow('db down');
     expect(await service.get('BOOKING_TAX_RATE_PERCENT')).toBe('18');
+  });
+});
+
+describe('validateSetting', () => {
+  it('accepts values in range', () => {
+    expect(validateSetting('BOOKING_TAX_RATE_PERCENT', ' 18 ')).toBe('18');
+    expect(validateSetting('PLATFORM_COMMISSION_PERCENT', '12.5')).toBe('12.5');
+    expect(validateSetting('BOOKING_TAX_SPLIT', 'IGST')).toBe('IGST');
+    expect(validateSetting('BOOKING_CANCELLATION_WINDOW_HOURS', '0')).toBe('0');
+    expect(validateSetting('SOME_OTHER_KEY', 'anything')).toBe('anything');
+  });
+
+  it.each([
+    ['BOOKING_TAX_RATE_PERCENT', '41'],
+    ['BOOKING_TAX_RATE_PERCENT', '-1'],
+    ['BOOKING_TAX_RATE_PERCENT', 'abc'],
+    ['PLATFORM_COMMISSION_PERCENT', '75'],
+    ['PLATFORM_COMMISSION_PERCENT', '1.234'],
+    ['BOOKING_TAX_SPLIT', 'VAT'],
+    ['BOOKING_CANCELLATION_WINDOW_HOURS', '1000'],
+  ])('rejects %s = %s', (key, value) => {
+    expect(() => validateSetting(key, value)).toThrow();
+  });
+
+  it('does not save a rejected value', async () => {
+    const prisma: any = { systemConfig: { upsert: jest.fn(), findMany: jest.fn() } };
+    await expect(
+      new SystemConfigService(prisma).set('BOOKING_TAX_RATE_PERCENT', '99'),
+    ).rejects.toThrow();
+    expect(prisma.systemConfig.upsert).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,4 @@
-import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { KYCStatus, RegistrationStep } from '../generated/prisma/client';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES, KYC_FIELDS, KYC_WITH_USER_FIELDS } from '../common';
@@ -52,6 +52,9 @@ export class KYCService {
   async approveKYC(kycId: string) {
     const kyc = await this.findKYCById(kycId);
     this.verifyKYCPending(kyc.status);
+    if (kyc.licenseExpiryDate <= new Date()) {
+      throw new BadRequestException(ERROR_MESSAGES.KYC_LICENCE_EXPIRED);
+    }
 
     // Update KYC status
     const updatedKYC = await this.prisma.kYC.update({
