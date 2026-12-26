@@ -1,7 +1,7 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
   previewFeatures = ["relationJoins"]
 }
 
@@ -276,17 +276,27 @@ model Booking {
   // Price breakup + platform fee, snapshotted when the booking is created so
   // later rate changes never alter what was shown or invoiced. totalPrice is
   // tax-inclusive; baseAmount + taxAmount = totalPrice.
-  baseAmount            Decimal? @db.Decimal(10, 2)
-  taxAmount             Decimal? @db.Decimal(10, 2)
-  taxRatePercent        Decimal? @db.Decimal(5, 2)
+  baseAmount            Decimal?     @db.Decimal(10, 2)
+  taxAmount             Decimal?     @db.Decimal(10, 2)
+  taxRatePercent        Decimal?     @db.Decimal(5, 2)
   taxSplit              String?
-  commissionRatePercent Decimal? @db.Decimal(5, 2)
-  commissionAmount      Decimal? @db.Decimal(10, 2)
-  merchantPayout        Decimal? @db.Decimal(10, 2)
-  // How the rental was charged: whole days at the day price plus hours at the
-  // hourly price. Null on bookings made before hourly pricing.
+  commissionRatePercent Decimal?     @db.Decimal(5, 2)
+  commissionAmount      Decimal?     @db.Decimal(10, 2)
+  merchantPayout        Decimal?     @db.Decimal(10, 2)
+  // By the day or by the hour (never mixed). Null on bookings made before
+  // booking modes, which were charged per started day.
+  bookingMode           BookingMode?
+  // DAILY: calendar days charged; HOURLY: hours charged. The other is 0.
   chargedDays           Int?
   chargedHours          Int?
+  // The day or hour price the booking was made at (extensions use it too).
+  unitPrice             Decimal?     @db.Decimal(10, 2)
+
+  // Return, set when the merchant marks the booking returned. The late charge
+  // is paid at the counter and included in totalPrice.
+  returnedAt  DateTime?
+  lateMinutes Int?
+  lateCharge  Decimal?  @db.Decimal(10, 2)
 
   // Timestamps
   createdAt   DateTime  @default(now())
@@ -297,10 +307,11 @@ model Booking {
   cancelledAt DateTime?
 
   // Relations
-  messages Message[]
-  review   Review?
-  payments Payment[]
-  invoices Invoice[]
+  messages   Message[]
+  review     Review?
+  payments   Payment[]
+  invoices   Invoice[]
+  extensions BookingExtension[]
 
   // Renter's and merchant's booking lists are newest first.
   @@index([renterId, createdAt])
@@ -319,11 +330,14 @@ model Booking {
 // One payment attempt for an ONLINE booking. `provider` names the gateway
 // (MOCK until a real gateway such as Razorpay is plugged in).
 model Payment {
-  id        String  @id @default(uuid()) @db.Uuid
-  bookingId String  @db.Uuid
-  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  userId    String? @db.Uuid
-  user      User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id          String            @id @default(uuid()) @db.Uuid
+  bookingId   String            @db.Uuid
+  booking     Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  // Set when this payment is for an extension rather than the booking itself.
+  extensionId String?           @db.Uuid
+  extension   BookingExtension? @relation(fields: [extensionId], references: [id], onDelete: SetNull)
+  userId      String?           @db.Uuid
+  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   amount   Decimal       @db.Decimal(10, 2)
   currency String        @default("INR")
@@ -341,8 +355,51 @@ model Payment {
   refundedAt DateTime?
 
   @@index([bookingId])
+  @@index([extensionId])
   @@index([userId])
   @@index([status])
+}
+
+enum BookingMode {
+  DAILY
+  HOURLY
+}
+
+enum BookingExtensionStatus {
+  PENDING_MERCHANT
+  AWAITING_PAYMENT
+  PAID
+  DECLINED
+  EXPIRED
+}
+
+// A renter's request to return later. The merchant accepts or declines; on
+// accept the renter pays the difference online, then the return due moves.
+model BookingExtension {
+  id        String  @id @default(uuid()) @db.Uuid
+  bookingId String  @db.Uuid
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  status          BookingExtensionStatus @default(PENDING_MERCHANT)
+  previousEndDate DateTime
+  newEndDate      DateTime
+  // DAILY: new total days; HOURLY: new total hours.
+  newDays         Int?
+  newHours        Int?
+  extraAmount     Decimal                @db.Decimal(10, 2)
+  // AWAITING_PAYMENT: pay by this time or the extension expires.
+  paymentDueAt    DateTime?
+  declineReason   String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  decidedAt DateTime?
+  paidAt    DateTime?
+
+  payments Payment[]
+
+  @@index([bookingId, createdAt])
+  @@index([status, paymentDueAt])
 }
 
 model Message {

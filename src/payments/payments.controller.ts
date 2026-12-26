@@ -16,7 +16,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { GetUser } from '../common/decorators/get-user.decorator';
 import { Role } from '../generated/prisma/client';
 import { PaymentsService } from './payments.service';
-import { VerifyPaymentDto } from './dto/payments.dto';
+import { CreatePaymentOrderDto, VerifyPaymentDto } from './dto/payments.dto';
 
 @ApiTags('payments')
 @Controller('payments')
@@ -39,8 +39,9 @@ export class PaymentsController {
   async createOrder(
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
     @GetUser('id') renterId: string,
+    @Body() dto: CreatePaymentOrderDto = {},
   ) {
-    return this.paymentsService.createOrder(bookingId, renterId);
+    return this.paymentsService.createOrder(bookingId, renterId, dto?.extensionId);
   }
 
   @Post(':paymentId/verify')

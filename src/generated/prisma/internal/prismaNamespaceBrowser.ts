@@ -56,6 +56,7 @@ export const ModelName = {
   Vehicle: 'Vehicle',
   Booking: 'Booking',
   Payment: 'Payment',
+  BookingExtension: 'BookingExtension',
   Message: 'Message',
   Review: 'Review',
   OTP: 'OTP',
@@ -189,8 +190,13 @@ export const BookingScalarFieldEnum = {
   commissionRatePercent: 'commissionRatePercent',
   commissionAmount: 'commissionAmount',
   merchantPayout: 'merchantPayout',
+  bookingMode: 'bookingMode',
   chargedDays: 'chargedDays',
   chargedHours: 'chargedHours',
+  unitPrice: 'unitPrice',
+  returnedAt: 'returnedAt',
+  lateMinutes: 'lateMinutes',
+  lateCharge: 'lateCharge',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   acceptedAt: 'acceptedAt',
@@ -205,6 +211,7 @@ export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeo
 export const PaymentScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
+  extensionId: 'extensionId',
   userId: 'userId',
   amount: 'amount',
   currency: 'currency',
@@ -221,6 +228,26 @@ export const PaymentScalarFieldEnum = {
 } as const
 
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
+
+
+export const BookingExtensionScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  status: 'status',
+  previousEndDate: 'previousEndDate',
+  newEndDate: 'newEndDate',
+  newDays: 'newDays',
+  newHours: 'newHours',
+  extraAmount: 'extraAmount',
+  paymentDueAt: 'paymentDueAt',
+  declineReason: 'declineReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  decidedAt: 'decidedAt',
+  paidAt: 'paidAt'
+} as const
+
+export type BookingExtensionScalarFieldEnum = (typeof BookingExtensionScalarFieldEnum)[keyof typeof BookingExtensionScalarFieldEnum]
 
 
 export const MessageScalarFieldEnum = {

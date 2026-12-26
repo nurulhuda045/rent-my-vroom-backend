@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class VerifyPaymentDto {
@@ -20,4 +20,15 @@ export class VerifyPaymentDto {
   @IsNotEmpty()
   @MaxLength(512)
   signature: string;
+}
+
+export class CreatePaymentOrderDto {
+  @ApiProperty({
+    required: false,
+    format: 'uuid',
+    description: 'Pay for an accepted extension instead of the booking itself',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  extensionId?: string;
 }

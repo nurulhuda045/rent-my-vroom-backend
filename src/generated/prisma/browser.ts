@@ -43,6 +43,11 @@ export type Booking = Prisma.BookingModel
  */
 export type Payment = Prisma.PaymentModel
 /**
+ * Model BookingExtension
+ * 
+ */
+export type BookingExtension = Prisma.BookingExtensionModel
+/**
  * Model Message
  * 
  */

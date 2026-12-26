@@ -82,7 +82,7 @@ describeE2E('Merchant flow (e2e)', () => {
     const created = await http
       .post('/bookings')
       .set(auth(renterToken))
-      .send({ vehicleId, startDate: at(3), endDate: at(5) })
+      .send({ vehicleId, startDate: at(3), endDate: at(4) })
       .expect(201);
     const order = await http
       .post(`/payments/bookings/${created.body.id}/order`)
@@ -347,6 +347,130 @@ describeE2E('Merchant flow (e2e)', () => {
         .expect(400);
       // Finish it so it doesn't block the deletion tests below.
       await http.patch(`/bookings/${id}/complete`).set(auth(merchantToken)).expect(200);
+    });
+  });
+
+  describe('hour bookings, extensions and late returns', () => {
+    it('extends an hourly trip after the merchant accepts and the renter pays, then charges a late return', async () => {
+      // ₹500 a day, ₹100 an hour. 3 hours = ₹300.
+      const start = new Date(at(5));
+      const created = await http
+        .post('/bookings')
+        .set(auth(renterToken))
+        .send({
+          vehicleId,
+          startDate: start.toISOString(),
+          endDate: new Date(start.getTime() + 3 * 3600000).toISOString(),
+          bookingMode: 'HOURLY',
+          hours: 3,
+        })
+        .expect(201);
+      expect(created.body).toMatchObject({ bookingMode: 'HOURLY', chargedHours: 3, chargedDays: 0 });
+      expect(Number(created.body.totalPrice)).toBe(300);
+      const id = created.body.id as string;
+      const order = await http.post(`/payments/bookings/${id}/order`).set(auth(renterToken)).expect(200);
+      await http
+        .post(`/payments/${order.body.paymentId}/verify`)
+        .set(auth(renterToken))
+        .send({ providerPaymentId: `mock_${id}`, signature: 'mock_success' })
+        .expect(200);
+      await http.patch(`/bookings/${id}/accept`).set(auth(merchantToken)).expect(200);
+
+      // The renter asks for 5 hours in all: 2 more hours, ₹200.
+      const ext = await http
+        .post(`/bookings/${id}/extensions`)
+        .set(auth(renterToken))
+        .send({ newEndDate: new Date(start.getTime() + 5 * 3600000).toISOString(), hours: 5 })
+        .expect(201);
+      expect(ext.body).toMatchObject({ status: 'PENDING_MERCHANT', hours: 5, extraAmount: 200 });
+      await http
+        .post(`/bookings/${id}/extensions`)
+        .set(auth(renterToken))
+        .send({ newEndDate: new Date(start.getTime() + 6 * 3600000).toISOString(), hours: 6 })
+        .expect(409);
+      // Paying before the merchant accepts is refused.
+      await http
+        .post(`/payments/bookings/${id}/order`)
+        .set(auth(renterToken))
+        .send({ extensionId: ext.body.id })
+        .expect(409);
+
+      const seen = await http.get(`/bookings/${id}`).set(auth(merchantToken)).expect(200);
+      expect(seen.body.extension).toMatchObject({ id: ext.body.id, status: 'PENDING_MERCHANT' });
+      expect(seen.body).toMatchObject({ bookingMode: 'HOURLY', hours: 3 });
+      const accepted = await http
+        .patch(`/bookings/${id}/extensions/${ext.body.id}/accept`)
+        .set(auth(merchantToken))
+        .expect(200);
+      expect(accepted.body.status).toBe('AWAITING_PAYMENT');
+
+      const extOrder = await http
+        .post(`/payments/bookings/${id}/order`)
+        .set(auth(renterToken))
+        .send({ extensionId: ext.body.id })
+        .expect(200);
+      expect(extOrder.body.amount).toBe(200);
+      await http
+        .post(`/payments/${extOrder.body.paymentId}/verify`)
+        .set(auth(renterToken))
+        .send({ providerPaymentId: `mock_ext_${id}`, signature: 'mock_success' })
+        .expect(200);
+
+      const extended = await http.get(`/bookings/${id}`).set(auth(renterToken)).expect(200);
+      expect(extended.body).toMatchObject({ chargedHours: 5, hours: 5 });
+      expect(extended.body.extension.status).toBe('PAID');
+      expect(Number(extended.body.totalPrice)).toBe(500);
+      expect(new Date(extended.body.returnDueAt).getTime()).toBe(start.getTime() + 5 * 3600000);
+      const invoice = await http.get(`/invoices/bookings/${id}`).set(auth(renterToken)).expect(200);
+      expect(invoice.body.totalAmount).toBe(500);
+      expect(invoice.body.extensions).toHaveLength(1);
+      expect(invoice.body.extensions[0].amount).toBe(200);
+      expect(invoice.body.details.duration).toBe('5 hours');
+
+      // A further request can be declined, with a reason.
+      const second = await http
+        .post(`/bookings/${id}/extensions`)
+        .set(auth(renterToken))
+        .send({ newEndDate: new Date(start.getTime() + 8 * 3600000).toISOString(), hours: 8 })
+        .expect(201);
+      const declined = await http
+        .patch(`/bookings/${id}/extensions/${second.body.id}/decline`)
+        .set(auth(merchantToken))
+        .send({ reason: 'Booked right after' })
+        .expect(200);
+      expect(declined.body).toMatchObject({ status: 'DECLINED', declineReason: 'Booked right after' });
+
+      // The trip happened earlier today and is now 70 minutes overdue.
+      const due = new Date(Date.now() - 70 * 60000);
+      await prisma.booking.update({
+        where: { id },
+        data: { startDate: new Date(due.getTime() - 5 * 3600000), endDate: due },
+      });
+      const quote = await http.get(`/bookings/${id}/return-quote`).set(auth(merchantToken)).expect(200);
+      // 70 minutes late = 2 started hours at ₹100.
+      expect(quote.body).toMatchObject({ graceMinutes: 30, lateCharge: 200 });
+      await http
+        .patch(`/bookings/${id}/complete`)
+        .set(auth(merchantToken))
+        .send({ returnedAt: new Date(Date.now() + 3600000).toISOString() })
+        .expect(400);
+      const done = await http
+        .patch(`/bookings/${id}/complete`)
+        .set(auth(merchantToken))
+        .send({ returnedAt: new Date().toISOString() })
+        .expect(200);
+      expect(done.body).toMatchObject({ status: 'COMPLETED', lateMinutes: expect.any(Number) });
+      expect(Number(done.body.lateCharge)).toBe(200);
+      expect(Number(done.body.totalPrice)).toBe(700);
+      // The 15% fee is on the ₹500 paid online, not the ₹200 paid at the counter.
+      expect(Number(done.body.commissionAmount)).toBe(75);
+      expect(Number(done.body.merchantPayout)).toBe(625);
+      const finalInvoice = await http.get(`/invoices/bookings/${id}`).set(auth(renterToken)).expect(200);
+      expect(finalInvoice.body.totalAmount).toBe(700);
+      expect(finalInvoice.body.lateReturn).toMatchObject({ amount: 200 });
+      const html = await http.get(`/invoices/bookings/${id}/html`).set(auth(merchantToken)).expect(200);
+      expect(html.text).toContain('Late return');
+      expect(html.text).toContain('Extension to');
     });
   });
 

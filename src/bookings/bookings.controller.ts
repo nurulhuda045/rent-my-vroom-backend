@@ -13,6 +13,10 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@ne
 import { BookingsService } from './bookings.service';
 import {
   BookingQuoteQueryDto,
+  CompleteBookingDto,
+  CreateExtensionDto,
+  DeclineExtensionDto,
+  ReturnQuoteQueryDto,
   CreateBookingDto,
   CreateOfflineBookingDto,
   MerchantBookingsQueryDto,
@@ -49,7 +53,7 @@ export class BookingsController {
     description: 'The renter pays priceBreakup.total (taxes included). Nothing is held.',
   })
   async quote(@Query() query: BookingQuoteQueryDto) {
-    return this.bookingsService.quote(query.vehicleId, query.startDate, query.endDate);
+    return this.bookingsService.quote(query);
   }
 
   @Post('offline')
@@ -133,8 +137,69 @@ export class BookingsController {
     status: 403,
     description: 'Can only manage your own bookings',
   })
-  async completeBooking(@Param('id', ParseUUIDPipe) id: string, @GetUser('id') merchantId: string) {
-    return this.bookingsService.completeBooking(id, merchantId);
+  async completeBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser('id') merchantId: string,
+    @Body() dto: CompleteBookingDto = {},
+  ) {
+    return this.bookingsService.completeBooking(id, merchantId, dto);
+  }
+
+  @Get(':id/return-quote')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({
+    summary: 'Late charge for a return at a given time (Merchant only)',
+    description: '30 minutes of grace after the return due time, then hourly (capped at the day price) or by the day. Nothing is saved.',
+  })
+  async returnQuote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser('id') merchantId: string,
+    @Query() query: ReturnQuoteQueryDto,
+  ) {
+    return this.bookingsService.returnQuote(id, merchantId, query.returnedAt);
+  }
+
+  @Post(':id/extensions')
+  @UseGuards(RolesGuard)
+  @Roles(Role.RENTER)
+  @ApiOperation({
+    summary: 'Ask to return later (Renter only)',
+    description:
+      'For a confirmed booking before its return time. The merchant accepts or declines; on accept the renter pays the difference via POST /payments/bookings/:id/order with { extensionId }.',
+  })
+  @ApiResponse({ status: 409, description: 'A request is already open, or the vehicle is not free' })
+  async requestExtension(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser('id') renterId: string,
+    @Body() dto: CreateExtensionDto,
+  ) {
+    return this.bookingsService.requestExtension(id, renterId, dto);
+  }
+
+  @Patch(':id/extensions/:extensionId/accept')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({ summary: 'Accept an extension request (Merchant only); the renter then pays online' })
+  async acceptExtension(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('extensionId', ParseUUIDPipe) extensionId: string,
+    @GetUser('id') merchantId: string,
+  ) {
+    return this.bookingsService.acceptExtension(id, extensionId, merchantId);
+  }
+
+  @Patch(':id/extensions/:extensionId/decline')
+  @UseGuards(RolesGuard)
+  @Roles(Role.MERCHANT)
+  @ApiOperation({ summary: 'Decline an extension request (Merchant only)' })
+  async declineExtension(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('extensionId', ParseUUIDPipe) extensionId: string,
+    @GetUser('id') merchantId: string,
+    @Body() dto: DeclineExtensionDto = {},
+  ) {
+    return this.bookingsService.declineExtension(id, extensionId, merchantId, dto.reason);
   }
 
   @Patch(':id/cancel')

@@ -1,3 +1,4 @@
+import { InvoicesModule } from '../invoices/invoices.module';
 import { Module } from '@nestjs/common';
 import { BookingsController } from './bookings.controller';
 import { BookingsService } from './bookings.service';
@@ -7,7 +8,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { PricingModule } from '../pricing/pricing.module';
 
 @Module({
-  imports: [MessagingModule, SystemConfigModule, PaymentsModule, PricingModule],
+  imports: [MessagingModule, SystemConfigModule, PaymentsModule, PricingModule, InvoicesModule],
   controllers: [BookingsController],
   providers: [BookingsService],
   exports: [BookingsService],

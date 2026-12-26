@@ -1,3 +1,4 @@
+import { PricingService } from '../pricing/pricing.service';
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { MockPaymentGateway } from './gateways/mock.gateway';
@@ -31,7 +32,7 @@ const makeService = () => {
     payment: {
       findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn((args: any) => Promise.resolve(args.data)),
       update: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -42,7 +43,13 @@ const makeService = () => {
   const gateway = new MockPaymentGateway();
   const invoices = { issueForBooking: jest.fn(), cancelForBooking: jest.fn() } as any;
   return {
-    service: new PaymentsService(prisma, messaging, gateway, invoices),
+    service: new PaymentsService(
+      prisma,
+      messaging,
+      gateway,
+      invoices,
+      new PricingService({ get: jest.fn().mockResolvedValue(null) } as any),
+    ),
     prisma,
     messaging,
     gateway,

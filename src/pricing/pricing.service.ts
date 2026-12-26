@@ -3,6 +3,7 @@ import { SystemConfigService } from '../system-config/system-config.service';
 import {
   computeMerchantSettlement,
   computePriceBreakup,
+  round2,
   PriceBreakup,
   PricingRates,
   TaxSplitMode,
@@ -92,6 +93,33 @@ export class PricingService {
       });
     }
     return computePriceBreakup(Number(booking.totalPrice), await this.getRates());
+  }
+
+  /**
+   * New money columns for a booking whose total changed (paid extension or
+   * late return), keeping its own tax and fee rates. The platform fee applies
+   * to `feeBase` only: what was paid online.
+   */
+  async repriceColumns(
+    booking: {
+      totalPrice: unknown;
+      taxRatePercent?: unknown;
+      taxSplit?: string | null;
+      commissionRatePercent?: unknown;
+    },
+    total: number,
+    feeBase: number,
+  ) {
+    const breakup = await this.breakupForBooking({ ...booking, totalPrice: total });
+    const rate = Number(booking.commissionRatePercent ?? 0);
+    const commissionAmount = rate > 0 ? round2((feeBase * rate) / 100) : 0;
+    return {
+      totalPrice: breakup.total,
+      baseAmount: breakup.baseAmount,
+      taxAmount: breakup.taxAmount,
+      commissionAmount,
+      merchantPayout: round2(breakup.total - commissionAmount),
+    };
   }
 
   private async read(key: string): Promise<string | undefined> {
