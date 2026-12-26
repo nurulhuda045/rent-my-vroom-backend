@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { IsIndia, IsIndianPinCode, IsIndianState } from '../../common/validation/indian-address';
 import { LicenseStatus } from '../../generated/prisma/client';
 
 export class UploadLicenseDto {
@@ -85,19 +86,19 @@ export class UpdateProfileDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @IsIndianState()
   state?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @IsIndianPinCode()
   postalCode?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @IsIndia()
   country?: string;
 
   @ApiProperty({ required: false, example: 40.7128 })

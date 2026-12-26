@@ -168,6 +168,32 @@ describeE2E('Merchant flow (e2e)', () => {
     await app?.close();
   });
 
+  describe('listing and profile checks', () => {
+    it('stores the state by name, and refuses a bad PIN code or a GSTIN from another state', async () => {
+      const token = merchantToken;
+      const me = await http.get('/users/me').set(auth(token)).expect(200);
+      expect(me.body).toMatchObject({ state: 'Maharashtra', country: 'India' });
+      await http.patch('/users/me').set(auth(token)).send({ postalCode: '4110' }).expect(400);
+      await http.patch('/users/me').set(auth(token)).send({ state: 'Atlantis' }).expect(400);
+      await http.patch('/users/me').set(auth(token)).send({ state: 'Karnataka' }).expect(400);
+      await http
+        .patch('/users/me')
+        .set(auth(token))
+        .send({ postalCode: '411 002', state: 'maharashtra' })
+        .expect(200);
+    });
+
+    it('stores plates without spaces and refuses the same plate written differently', async () => {
+      const token = merchantToken;
+      const res = await addCar(token, 'mh 14 zz 4321').expect(201);
+      expect(res.body.licensePlate).toBe('MH14ZZ4321');
+      await addCar(token, 'MH-14-ZZ-4321').expect(409);
+      await addCar(token, 'NOT A PLATE').expect(400);
+      // Later checks count this merchant's cars.
+      await http.delete(`/vehicles/${res.body.id}`).set(auth(token)).expect(200);
+    });
+  });
+
   describe('responses', () => {
     it('are gzipped for clients that accept it', async () => {
       const res = await http.get('/vehicles').set('Accept-Encoding', 'gzip').expect(200);

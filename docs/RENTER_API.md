@@ -68,7 +68,11 @@ Reviews: `GET /reviews/merchant/:merchantId`.
 ## Prices, taxes and fees
 
 Listed prices are **tax-inclusive**: the renter pays exactly the merchant's
-price (`pricePerDay` × days, a part day counts as a day). It is shown split
+price. Every started 24 hours costs `pricePerDay`; the hours left over cost
+`pricePerHour` each (a started hour counts as an hour), but never more than one
+`pricePerDay`. A vehicle with `pricePerHour` 0 rents by the day only, so a part
+day costs a full day. Example at ₹500/day and ₹80/hour: 3 hours = ₹240,
+8 hours = ₹500, 26 hours = ₹660. The total is shown split
 into base charge + taxes. The platform's 15% service fee is taken from the
 merchant's side, calculated on the full amount the renter pays (₹500 booking →
 ₹75 fee, ₹425 to the merchant), and never added for the renter.
@@ -78,7 +82,7 @@ Quote before booking: `GET /bookings/quote?vehicleId=&startDate=&endDate=` →
 ```json
 {
   "vehicleId": "…", "startDate": "…", "endDate": "…",
-  "days": 1, "pricePerDay": 500, "available": true,
+  "days": 1, "hours": 0, "pricePerDay": 500, "pricePerHour": 80, "available": true,
   "priceBreakup": {
     "currency": "INR", "total": 500, "baseAmount": 423.73,
     "taxRatePercent": 18, "taxAmount": 76.27,
@@ -155,7 +159,7 @@ merchant's GSTIN if set), numbered `RTP/<financial year>/<6 digits>`, e.g.
   `{ id, number, status: ISSUED|CANCELLED, bookingId, issuedAt, cancelledAt,
   currency, seller: { name, businessName, gstNumber, address, phone, email },
   buyer: { name, phone, email }, details: { description, vehicle, startDate,
-  endDate, days, paymentRef, paymentProvider }, baseAmount, taxRatePercent,
+  endDate, days, hours, duration, paymentRef, paymentProvider }, baseAmount, taxRatePercent,
   taxes: [{ name, ratePercent, amount }], taxAmount, totalAmount }`
 - `GET /invoices/bookings/:bookingId/html` → printable page (open in a web
   view with the auth header, or print/share as PDF).

@@ -28,6 +28,7 @@ import { ERROR_MESSAGES, paymentWindowMinutes } from '../common';
 import { PaymentsService } from '../payments/payments.service';
 import { PricingService } from '../pricing/pricing.service';
 import { computePriceBreakup } from '../pricing/pricing';
+import { rentalCharge } from '../pricing/rental-charge';
 
 type TxClient = Prisma.TransactionClient;
 
@@ -114,7 +115,7 @@ export class BookingsService {
     const [vehicle, overlapping, rates] = await Promise.all([
       this.prisma.vehicle.findUnique({
         where: { id: vehicleId },
-        select: { pricePerDay: true, isAvailable: true },
+        select: { pricePerDay: true, pricePerHour: true, isAvailable: true },
       }),
       this.findOverlappingBooking(vehicleId, startDate, endDate),
       this.pricingService.getRates(),
@@ -126,25 +127,32 @@ export class BookingsService {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
 
-    const days = this.rentalDays(startDate, endDate);
-    const total = Number(vehicle.pricePerDay) * days;
+    const charge = this.rentalCharge(vehicle, startDate, endDate);
+    const total = charge.total;
 
     return {
       vehicleId,
       startDate,
       endDate,
-      days,
-      pricePerDay: Number(vehicle.pricePerDay),
+      days: charge.days,
+      hours: charge.hours,
+      pricePerDay: charge.pricePerDay,
+      pricePerHour: charge.pricePerHour,
       available: vehicle.isAvailable && !overlapping && startDate > new Date(),
       priceBreakup: computePriceBreakup(total, rates),
     };
   }
 
-  /** Whole days, rounded up; a part day counts as a full day (minimum 1). */
-  private rentalDays(startDate: Date, endDate: Date): number {
-    return Math.max(
-      1,
-      Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+  /** Day price per started 24 hours, plus the hourly price for leftover hours (capped at a day). */
+  private rentalCharge(
+    vehicle: { pricePerDay: unknown; pricePerHour?: unknown },
+    startDate: Date,
+    endDate: Date,
+  ) {
+    return rentalCharge(
+      { pricePerDay: Number(vehicle.pricePerDay), pricePerHour: Number(vehicle.pricePerHour ?? 0) },
+      startDate,
+      endDate,
     );
   }
 
@@ -224,8 +232,8 @@ export class BookingsService {
       throw new BadRequestException('You cannot book your own vehicle');
     }
 
-    const days = this.rentalDays(startDate, endDate);
-    const totalPrice = Number(vehicle.pricePerDay) * days;
+    const charge = this.rentalCharge(vehicle, startDate, endDate);
+    const totalPrice = charge.total;
     // Tax-inclusive price split + 15% platform fee, frozen on the booking.
     const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: true });
 
@@ -275,6 +283,8 @@ export class BookingsService {
           endDate,
           totalPrice,
           ...pricing.columns,
+          chargedDays: charge.days,
+          chargedHours: charge.hours,
           renterNotes: dto.renterNotes,
           status: BookingStatus.PENDING,
           paymentStatus: BookingPaymentStatus.UNPAID,
@@ -720,8 +730,8 @@ export class BookingsService {
     }
 
     // Compute default price; allow merchant override for walk-in discounts
-    const days = this.rentalDays(startDate, endDate);
-    const computedPrice = Number(vehicle.pricePerDay) * days;
+    const charge = this.rentalCharge(vehicle, startDate, endDate);
+    const computedPrice = charge.total;
     const totalPrice = dto.totalPrice !== undefined ? dto.totalPrice : computedPrice;
     // Walk-ins are found and paid off-platform, so no platform fee is taken.
     const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: false });
@@ -770,6 +780,8 @@ export class BookingsService {
           endDate,
           totalPrice,
           ...pricing.columns,
+          chargedDays: charge.days,
+          chargedHours: charge.hours,
           status,
           acceptedAt: now,
           completedAt: createAsCompleted ? now : null,

@@ -283,6 +283,10 @@ model Booking {
   commissionRatePercent Decimal? @db.Decimal(5, 2)
   commissionAmount      Decimal? @db.Decimal(10, 2)
   merchantPayout        Decimal? @db.Decimal(10, 2)
+  // How the rental was charged: whole days at the day price plus hours at the
+  // hourly price. Null on bookings made before hourly pricing.
+  chargedDays           Int?
+  chargedHours          Int?
 
   // Timestamps
   createdAt   DateTime  @default(now())

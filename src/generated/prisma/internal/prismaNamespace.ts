@@ -1450,6 +1450,8 @@ export const BookingScalarFieldEnum = {
   commissionRatePercent: 'commissionRatePercent',
   commissionAmount: 'commissionAmount',
   merchantPayout: 'merchantPayout',
+  chargedDays: 'chargedDays',
+  chargedHours: 'chargedHours',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   acceptedAt: 'acceptedAt',

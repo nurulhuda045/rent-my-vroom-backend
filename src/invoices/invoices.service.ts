@@ -1,3 +1,4 @@
+import { rentalDurationLabel } from '../pricing/rental-charge';
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
@@ -58,10 +59,19 @@ export class InvoicesService {
     const address = [m.addressLine1, m.addressLine2, m.city, m.state, m.postalCode, m.country]
       .filter(Boolean)
       .join(', ');
-    const days = Math.max(
-      1,
-      Math.ceil((booking.endDate.getTime() - booking.startDate.getTime()) / (24 * 60 * 60 * 1000)),
-    );
+    // Bookings made before hourly pricing were charged per started day.
+    const charged =
+      booking.chargedDays !== null && booking.chargedDays !== undefined
+        ? { days: booking.chargedDays, hours: booking.chargedHours ?? 0 }
+        : {
+            days: Math.max(
+              1,
+              Math.ceil(
+                (booking.endDate.getTime() - booking.startDate.getTime()) / (24 * 60 * 60 * 1000),
+              ),
+            ),
+            hours: 0,
+          };
 
     const issuedAt = new Date();
     const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`
@@ -102,7 +112,9 @@ export class InvoicesService {
             vehicle: vehicleLabel(booking.vehicle),
             startDate: booking.startDate.toISOString(),
             endDate: booking.endDate.toISOString(),
-            days,
+            days: charged.days,
+            hours: charged.hours,
+            duration: rentalDurationLabel(charged),
             paymentRef: booking.payments[0]?.providerPaymentId ?? null,
             paymentProvider: booking.payments[0]?.provider ?? null,
           },

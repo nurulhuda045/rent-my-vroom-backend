@@ -40,6 +40,11 @@ export const ERROR_MESSAGES = {
   VEHICLE_LOW_SPEED_NO_PLATE: 'A low-speed EV has no number plate. Leave the number plate empty.',
   VEHICLE_LOW_SPEED_TWO_WHEELER: 'Only electric two-wheelers can be listed as low-speed EVs.',
   VEHICLE_LOW_SPEED_ELECTRIC: 'A low-speed EV must be electric. Set the fuel type to Electric.',
+  GSTIN_STATE_MISMATCH:
+    "The GSTIN doesn't match the business's state. Its first two digits are the state code (for example 27 for Maharashtra).",
+  VEHICLE_PLATE_INVALID: 'Enter a valid number plate, for example MH01AB1234 or 22BH1234AA.',
+  VEHICLE_HOURLY_ABOVE_DAILY: "The hourly price can't be more than the day price.",
+  VEHICLE_YEAR_INVALID: "The year can't be in the future.",
   VEHICLE_HELMET_REQUIRED: 'Say whether a helmet is included with this two-wheeler.',
   VEHICLE_TYPE_CHANGE_BLOCKED:
     'This vehicle has upcoming bookings, so its type or number plate can’t change until they finish.',

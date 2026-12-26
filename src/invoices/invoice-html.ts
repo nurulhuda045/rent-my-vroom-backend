@@ -51,7 +51,7 @@ ${inv.status === 'CANCELLED' ? '<p class="stamp">CANCELLED — this booking was 
 </div>
 <table>
 <tr><th>Description</th><th class="r">Amount</th></tr>
-<tr><td>${text(d.description)}: ${text(d.vehicle)}<br><span class="muted">${text(date(d.startDate))} to ${text(date(d.endDate))} · ${text(d.days)} day(s)</span></td><td class="r">${money(inv.baseAmount)}</td></tr>
+<tr><td>${text(d.description)}: ${text(d.vehicle)}<br><span class="muted">${text(date(d.startDate))} to ${text(date(d.endDate))} · ${text(d.duration || `${d.days} day(s)`)}</span></td><td class="r">${money(inv.baseAmount)}</td></tr>
 ${taxRows}
 <tr class="total"><td>Total (taxes included)</td><td class="r">${money(inv.totalAmount)}</td></tr>
 </table>

@@ -17,6 +17,7 @@ describe('VehiclesService image key mapping', () => {
         findUnique: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: vehicleId }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     } as any;
 
     const uploadsService = makeUploadsService();
@@ -28,7 +29,7 @@ describe('VehiclesService image key mapping', () => {
       model: 'Yaris',
       year: 2020,
       color: 'Blue',
-      licensePlate: 'XYZ-111',
+      licensePlate: 'KA01XY0111',
       pricePerHour: 10,
       pricePerDay: 60,
       seats: 5,
@@ -123,7 +124,7 @@ describe('VehiclesService security', () => {
     model: 'Yaris',
     year: 2020,
     color: 'Blue',
-    licensePlate: 'XYZ-222',
+    licensePlate: 'KA01XY0222',
     pricePerHour: 10,
     pricePerDay: 60,
     seats: 5,
@@ -135,6 +136,7 @@ describe('VehiclesService security', () => {
     const prisma = {
       user: { findUnique: jest.fn().mockResolvedValue({ id: merchantId, role: Role.MERCHANT }) },
       vehicle: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     } as any;
     const service = new VehiclesService(prisma, makeUploadsService());
 
@@ -208,7 +210,7 @@ describe('VehiclesService listing types', () => {
     registrationType: VehicleRegistration.LOW_SPEED_EV,
     helmetIncluded: true,
   };
-  const make = (existing: any = null, upcoming = 0) => {
+  const make = (existing: any = null, upcoming = 0, platesTaken: string[] = []) => {
     const prisma = {
       user: { findUnique: jest.fn().mockResolvedValue({ id: merchantId, role: Role.MERCHANT }) },
       vehicle: {
@@ -224,6 +226,12 @@ describe('VehiclesService listing types', () => {
       },
       booking: { count: jest.fn().mockResolvedValue(upcoming) },
       $executeRaw: jest.fn(),
+      // checkLicensePlateUnique: the plate is the first interpolated value.
+      $queryRaw: jest
+        .fn()
+        .mockImplementation((_strings: any, plate: string) =>
+          Promise.resolve(platesTaken.includes(plate) ? [{ id: 'other' }] : []),
+        ),
     } as any;
     prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     return { prisma, service: new VehiclesService(prisma, makeUploadsService()) };
@@ -295,6 +303,64 @@ describe('VehiclesService listing types', () => {
     const data = prisma.vehicle.create.mock.calls[0][0].data;
     expect(data.vehicleKind).toBe(VehicleKind.CAR);
     expect(data.registrationType).toBe(VehicleRegistration.REGISTERED);
+  });
+
+  const car = {
+    ...scooter,
+    vehicleKind: VehicleKind.CAR,
+    registrationType: VehicleRegistration.REGISTERED,
+    fuelType: 'Petrol',
+    helmetIncluded: undefined,
+  };
+
+  it('stores number plates without spaces or dashes, in capitals', async () => {
+    const { service, prisma } = make();
+    await service.create(merchantId, { ...car, licensePlate: 'mh 01-ab 1234' });
+    expect(prisma.vehicle.create.mock.calls[0][0].data.licensePlate).toBe('MH01AB1234');
+  });
+
+  it('refuses a plate already listed with different spacing', async () => {
+    const { service, prisma } = make(null, 0, ['MH01AB1234']);
+    await expect(
+      service.create(merchantId, { ...car, licensePlate: 'MH 01 AB 1234' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.vehicle.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new plate that is not an Indian number plate', async () => {
+    const { service } = make();
+    await expect(service.create(merchantId, { ...car, licensePlate: 'HELLO' })).rejects.toThrow(
+      'valid number plate',
+    );
+    await expect(
+      service.create(merchantId, { ...car, licensePlate: '22 BH 1234 AA' }),
+    ).resolves.toBeDefined();
+  });
+
+  it('leaves an older plate as stored when the merchant does not change it', async () => {
+    const existing = { id: 'v', merchantId, ...car, licensePlate: 'MH 12 X 1' };
+    const { service, prisma } = make(existing, 1);
+    await service.update('v', merchantId, { licensePlate: 'mh12x1', pricePerDay: 400 });
+    expect(prisma.vehicle.update.mock.calls[0][0].data.licensePlate).toBe('MH 12 X 1');
+  });
+
+  it('refuses an hourly price above the day price, and a future year', async () => {
+    const { service } = make();
+    await expect(
+      service.create(merchantId, {
+        ...car,
+        licensePlate: 'KA01AB1234',
+        pricePerHour: 500,
+        pricePerDay: 400,
+      }),
+    ).rejects.toThrow('hourly price');
+    await expect(
+      service.create(merchantId, {
+        ...car,
+        licensePlate: 'KA01AB1234',
+        year: new Date().getFullYear() + 2,
+      }),
+    ).rejects.toThrow('future');
   });
 
   it('will not change the type while upcoming bookings exist', async () => {
