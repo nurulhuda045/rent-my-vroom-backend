@@ -263,7 +263,7 @@ export type BookingExtensionGroupByOutputType = {
   _max: BookingExtensionMaxAggregateOutputType | null
 }
 
-type GetBookingExtensionGroupByPayload<T extends BookingExtensionGroupByArgs> = Prisma.PrismaPromise<
+export type GetBookingExtensionGroupByPayload<T extends BookingExtensionGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<BookingExtensionGroupByOutputType, T['by']> &
       {
@@ -1652,6 +1652,11 @@ export type BookingExtensionFindManyArgs<ExtArgs extends runtime.Types.Extension
    * Skip the first `n` BookingExtensions.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of BookingExtensions.
+   */
   distinct?: Prisma.BookingExtensionScalarFieldEnum | Prisma.BookingExtensionScalarFieldEnum[]
   relationLoadStrategy?: Prisma.RelationLoadStrategy
 }

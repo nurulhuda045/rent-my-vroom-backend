@@ -217,7 +217,7 @@ export type OTPGroupByOutputType = {
   _max: OTPMaxAggregateOutputType | null
 }
 
-type GetOTPGroupByPayload<T extends OTPGroupByArgs> = Prisma.PrismaPromise<
+export type GetOTPGroupByPayload<T extends OTPGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<OTPGroupByOutputType, T['by']> &
       {
@@ -1089,6 +1089,11 @@ export type OTPFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Skip the first `n` OTPS.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of OTPS.
+   */
   distinct?: Prisma.OTPScalarFieldEnum | Prisma.OTPScalarFieldEnum[]
   relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
