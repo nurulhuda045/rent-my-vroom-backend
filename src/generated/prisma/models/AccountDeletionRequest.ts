@@ -186,7 +186,7 @@ export type AccountDeletionRequestGroupByOutputType = {
   _max: AccountDeletionRequestMaxAggregateOutputType | null
 }
 
-type GetAccountDeletionRequestGroupByPayload<T extends AccountDeletionRequestGroupByArgs> = Prisma.PrismaPromise<
+export type GetAccountDeletionRequestGroupByPayload<T extends AccountDeletionRequestGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<AccountDeletionRequestGroupByOutputType, T['by']> &
       {
@@ -1414,6 +1414,11 @@ export type AccountDeletionRequestFindManyArgs<ExtArgs extends runtime.Types.Ext
    * Skip the first `n` AccountDeletionRequests.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of AccountDeletionRequests.
+   */
   distinct?: Prisma.AccountDeletionRequestScalarFieldEnum | Prisma.AccountDeletionRequestScalarFieldEnum[]
   relationLoadStrategy?: Prisma.RelationLoadStrategy
 }

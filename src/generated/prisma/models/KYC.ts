@@ -200,7 +200,7 @@ export type KYCGroupByOutputType = {
   _max: KYCMaxAggregateOutputType | null
 }
 
-type GetKYCGroupByPayload<T extends KYCGroupByArgs> = Prisma.PrismaPromise<
+export type GetKYCGroupByPayload<T extends KYCGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<KYCGroupByOutputType, T['by']> &
       {
@@ -1272,6 +1272,11 @@ export type KYCFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Skip the first `n` KYCS.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of KYCS.
+   */
   distinct?: Prisma.KYCScalarFieldEnum | Prisma.KYCScalarFieldEnum[]
   relationLoadStrategy?: Prisma.RelationLoadStrategy
 }
