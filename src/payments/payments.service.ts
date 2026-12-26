@@ -10,6 +10,8 @@ import {
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  BookingExtensionStatus,
+  BookingMode,
   BookingPaymentStatus,
   BookingSource,
   BookingStatus,
@@ -20,6 +22,7 @@ import { ERROR_MESSAGES, merchantResponseDeadline } from '../common';
 import { PAYMENT_GATEWAY, PaymentGateway } from './gateways/payment-gateway.interface';
 import { VerifyPaymentDto } from './dto/payments.dto';
 import { InvoicesService } from '../invoices/invoices.service';
+import { PricingService } from '../pricing/pricing.service';
 
 const PAYMENT_PUBLIC_FIELDS = {
   id: true,
@@ -55,12 +58,13 @@ export class PaymentsService {
     private readonly messaging: MessagingService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly invoices: InvoicesService,
+    private readonly pricing: PricingService,
   ) {}
 
   /**
    * Create (or reuse) a gateway order for the renter's unpaid booking.
    */
-  async createOrder(bookingId: string, renterId: string) {
+  async createOrder(bookingId: string, renterId: string, extensionId?: string) {
     const booking = await this.prisma.booking.findUnique({ where: { id: bookingId } });
 
     if (!booking) {
@@ -69,10 +73,11 @@ export class PaymentsService {
     if (booking.renterId !== renterId) {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
     }
+    if (extensionId) return this.createExtensionOrder(booking, extensionId, renterId);
     this.assertAwaitingPayment(booking);
 
     const existing = await this.prisma.payment.findFirst({
-      where: { bookingId, status: PaymentStatus.CREATED, provider: this.gateway.name },
+      where: { bookingId, extensionId: null, status: PaymentStatus.CREATED, provider: this.gateway.name },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -110,6 +115,64 @@ export class PaymentsService {
     });
 
     return this.orderResponse(payment, booking.paymentDueAt, order.clientParams);
+  }
+
+  /** Order for the extra amount of an accepted extension (reused while open). */
+  private async createExtensionOrder(
+    booking: { id: string; status: BookingStatus },
+    extensionId: string,
+    renterId: string,
+  ) {
+    const ext = await this.prisma.bookingExtension.findUnique({ where: { id: extensionId } });
+    if (!ext || ext.bookingId !== booking.id) {
+      throw new NotFoundException(ERROR_MESSAGES.EXTENSION_NOT_FOUND);
+    }
+    if (
+      ext.status !== BookingExtensionStatus.AWAITING_PAYMENT ||
+      booking.status !== BookingStatus.ACCEPTED ||
+      (ext.paymentDueAt && ext.paymentDueAt <= new Date())
+    ) {
+      throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_AWAITING_PAYMENT);
+    }
+
+    const amount = Number(ext.extraAmount);
+    const currency = 'INR';
+    const existing = await this.prisma.payment.findFirst({
+      where: { extensionId, status: PaymentStatus.CREATED, provider: this.gateway.name },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (existing) {
+      return {
+        ...this.orderResponse(existing, ext.paymentDueAt, {
+          mode: this.gateway.name.toLowerCase(),
+          orderId: existing.providerOrderId,
+          amount,
+          currency,
+        }),
+        extensionId,
+      };
+    }
+
+    const paymentId = randomUUID();
+    const order = await this.gateway.createOrder({
+      amount,
+      currency,
+      receipt: paymentId,
+      notes: { bookingId: booking.id, extensionId },
+    });
+    const payment = await this.prisma.payment.create({
+      data: {
+        id: paymentId,
+        bookingId: booking.id,
+        extensionId,
+        userId: renterId,
+        amount,
+        currency,
+        provider: this.gateway.name,
+        providerOrderId: order.orderId,
+      },
+    });
+    return { ...this.orderResponse(payment, ext.paymentDueAt, order.clientParams), extensionId };
   }
 
   /**
@@ -154,6 +217,10 @@ export class PaymentsService {
         },
       });
       throw new BadRequestException(ERROR_MESSAGES.PAYMENT_FAILED);
+    }
+
+    if (payment.extensionId) {
+      return this.settleExtensionPayment(paymentId, payment.extensionId, dto);
     }
 
     const now = new Date();
@@ -205,6 +272,74 @@ export class PaymentsService {
     return this.paymentResult(paymentId);
   }
 
+  /**
+   * A verified extension payment: the extension becomes PAID and the booking's
+   * return due, duration, total and money columns move. Paid after the window
+   * (or the booking ended meanwhile): refunded.
+   */
+  private async settleExtensionPayment(paymentId: string, extensionId: string, dto: VerifyPaymentDto) {
+    const now = new Date();
+    const settled = await this.prisma.$transaction(async (tx) => {
+      const paymentUpdate = await tx.payment.updateMany({
+        where: { id: paymentId, status: PaymentStatus.CREATED },
+        data: { status: PaymentStatus.SUCCEEDED, providerPaymentId: dto.providerPaymentId, paidAt: now },
+      });
+      if (paymentUpdate.count === 0) return { paymentUpdated: false, extended: false };
+
+      const ext = await tx.bookingExtension.findUnique({
+        where: { id: extensionId },
+        include: { booking: true },
+      });
+      const open =
+        ext &&
+        ext.status === BookingExtensionStatus.AWAITING_PAYMENT &&
+        (!ext.paymentDueAt || ext.paymentDueAt > now) &&
+        ext.booking.status === BookingStatus.ACCEPTED;
+      if (!open) return { paymentUpdated: true, extended: false };
+
+      const claimed = await tx.bookingExtension.updateMany({
+        where: { id: extensionId, status: BookingExtensionStatus.AWAITING_PAYMENT },
+        data: { status: BookingExtensionStatus.PAID, paidAt: now },
+      });
+      if (claimed.count === 0) return { paymentUpdated: true, extended: false };
+
+      const b = ext.booking;
+      const extra = Number(ext.extraAmount);
+      const newTotal = Number(b.totalPrice) + extra;
+      const money = await this.pricing.repriceColumns(
+        b,
+        newTotal,
+        newTotal - Number(b.lateCharge ?? 0),
+      );
+      await tx.booking.update({
+        where: { id: b.id },
+        data: {
+          endDate: ext.newEndDate,
+          ...(b.bookingMode === BookingMode.HOURLY
+            ? { chargedHours: ext.newHours ?? b.chargedHours }
+            : { chargedDays: ext.newDays ?? b.chargedDays }),
+          ...money,
+        },
+      });
+      return { paymentUpdated: true, extended: true };
+    });
+
+    if (!settled.paymentUpdated) return this.paymentResult(paymentId);
+    if (!settled.extended) {
+      this.logger.warn(`Extension payment ${paymentId} landed after the extension closed`);
+      await this.refundPayment(paymentId, 'Extension was no longer open when payment completed');
+      throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_AWAITING_PAYMENT);
+    }
+    try {
+      await this.invoices.refreshForBooking(
+        (await this.prisma.payment.findUnique({ where: { id: paymentId } })).bookingId,
+      );
+    } catch (error) {
+      this.logger.error(`Failed to refresh the invoice after extension ${extensionId}`, error);
+    }
+    return this.paymentResult(paymentId);
+  }
+
   async findForBooking(bookingId: string, userId: string) {
     const booking = await this.prisma.booking.findUnique({ where: { id: bookingId } });
     if (!booking) {
@@ -228,11 +363,14 @@ export class PaymentsService {
    * so it can be retried/handled from the gateway dashboard.
    */
   async refundBooking(bookingId: string, reason: string): Promise<void> {
-    const payment = await this.prisma.payment.findFirst({
+    // The booking itself and any paid extensions.
+    const payments = await this.prisma.payment.findMany({
       where: { bookingId, status: PaymentStatus.SUCCEEDED },
+      orderBy: { createdAt: 'asc' },
     });
-    if (!payment) return;
-    await this.refundPayment(payment.id, reason);
+    for (const payment of payments) {
+      await this.refundPayment(payment.id, reason);
+    }
   }
 
   /** Close unpaid orders when their booking is cancelled or expires. */
@@ -253,11 +391,15 @@ export class PaymentsService {
     if (claimed.count === 0) return; // already being refunded
 
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
-    await this.invoices.cancelForBooking(payment.bookingId);
-    await this.prisma.booking.update({
-      where: { id: payment.bookingId },
-      data: { paymentStatus: BookingPaymentStatus.REFUND_PENDING },
-    });
+    // An extension payment refunded on its own leaves the booking as it is.
+    const forBooking = !payment.extensionId;
+    if (forBooking) {
+      await this.invoices.cancelForBooking(payment.bookingId);
+      await this.prisma.booking.update({
+        where: { id: payment.bookingId },
+        data: { paymentStatus: BookingPaymentStatus.REFUND_PENDING },
+      });
+    }
 
     try {
       const refund = await this.gateway.refund(
@@ -274,7 +416,7 @@ export class PaymentsService {
           refundedAt: completed ? new Date() : null,
         },
       });
-      if (completed) {
+      if (completed && forBooking) {
         await this.prisma.booking.update({
           where: { id: payment.bookingId },
           data: { paymentStatus: BookingPaymentStatus.REFUNDED },

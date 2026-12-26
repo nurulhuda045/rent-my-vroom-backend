@@ -10,11 +10,36 @@ import {
   Min,
   MaxLength,
   IsNotEmpty,
+  IsInt,
+  Max,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { BookingSource, PaymentMethod } from '../../generated/prisma/client';
+import { Type } from 'class-transformer';
+import { BookingMode, BookingSource, PaymentMethod } from '../../generated/prisma/client';
 
-export class CreateBookingDto {
+/** By the day or by the hour, and the hours for an hourly booking. */
+class BookingModeFields {
+  @ApiProperty({
+    enum: BookingMode,
+    required: false,
+    default: BookingMode.DAILY,
+    description:
+      'DAILY: calendar days from the pick-up date to the endDate day, both counted (India time), due back 11:59 PM on the last day. HOURLY: 1 to 23 whole hours at the hourly price, due back at pick-up + hours. Never mixed.',
+  })
+  @IsOptional()
+  @IsEnum(BookingMode)
+  bookingMode?: BookingMode;
+
+  @ApiProperty({ required: false, minimum: 1, maximum: 23, description: 'HOURLY only: whole hours' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(23)
+  hours?: number;
+}
+
+export class CreateBookingDto extends BookingModeFields {
   @ApiProperty({ example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', format: 'uuid' })
   @IsUUID('4')
   vehicleId: string;
@@ -34,7 +59,7 @@ export class CreateBookingDto {
   renterNotes?: string;
 }
 
-export class BookingQuoteQueryDto {
+export class BookingQuoteQueryDto extends BookingModeFields {
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
   vehicleId: string;
@@ -67,7 +92,7 @@ export class MerchantCancelBookingDto {
   reason: string;
 }
 
-export class CreateOfflineBookingDto {
+export class CreateOfflineBookingDto extends BookingModeFields {
   @ApiProperty({ example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', format: 'uuid' })
   @IsUUID('4')
   vehicleId: string;
@@ -169,4 +194,47 @@ export class MerchantBookingsQueryDto {
   @IsOptional()
   @IsEnum(BookingSource)
   source?: BookingSource;
+}
+
+export class CompleteBookingDto {
+  @ApiProperty({
+    required: false,
+    example: '2027-01-12T19:10:00.000Z',
+    description: 'When the vehicle actually came back (defaults to now). Past the return due time plus 30 minutes, a late charge is added, paid at the counter.',
+  })
+  @IsOptional()
+  @IsDateString()
+  returnedAt?: string;
+}
+
+export class ReturnQuoteQueryDto {
+  @ApiProperty({ required: false, description: 'Return time to price (defaults to now)' })
+  @IsOptional()
+  @IsDateString()
+  returnedAt?: string;
+}
+
+export class CreateExtensionDto {
+  @ApiProperty({
+    example: '2027-01-14T18:29:00.000Z',
+    description: 'DAILY: any time on the new return day (due back 11:59 PM India time). HOURLY: pick-up + new total hours.',
+  })
+  @IsDateString()
+  newEndDate: string;
+
+  @ApiProperty({ required: false, minimum: 2, maximum: 23, description: 'HOURLY only: the new total hours' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(23)
+  hours?: number;
+}
+
+export class DeclineExtensionDto {
+  @ApiProperty({ required: false, example: 'The scooter is booked right after', maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }

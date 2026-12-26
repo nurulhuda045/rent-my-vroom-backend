@@ -16,6 +16,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { Role } from '../../generated/prisma/client';
+import { IsIndia, IsIndianPinCode, IsIndianState } from '../../common/validation/indian-address';
 
 // WhatsApp OTP Authentication DTOs
 
@@ -118,16 +119,19 @@ export class CompleteMerchantProfileDto {
   @IsString()
   city: string;
 
-  @ApiProperty({ example: 'NY' })
+  @ApiProperty({ example: 'Maharashtra' })
   @IsString()
+  @IsIndianState()
   state: string;
 
-  @ApiProperty({ example: '10001' })
+  @ApiProperty({ example: '400001' })
   @IsString()
+  @IsIndianPinCode()
   postalCode: string;
 
-  @ApiProperty({ example: 'USA' })
+  @ApiProperty({ example: 'India' })
   @IsString()
+  @IsIndia()
   country: string;
 
   @ApiProperty({ example: 40.7128, required: false })

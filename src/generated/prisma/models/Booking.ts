@@ -35,6 +35,11 @@ export type BookingAvgAggregateOutputType = {
   commissionRatePercent: runtime.Decimal | null
   commissionAmount: runtime.Decimal | null
   merchantPayout: runtime.Decimal | null
+  chargedDays: number | null
+  chargedHours: number | null
+  unitPrice: runtime.Decimal | null
+  lateMinutes: number | null
+  lateCharge: runtime.Decimal | null
 }
 
 export type BookingSumAggregateOutputType = {
@@ -46,6 +51,11 @@ export type BookingSumAggregateOutputType = {
   commissionRatePercent: runtime.Decimal | null
   commissionAmount: runtime.Decimal | null
   merchantPayout: runtime.Decimal | null
+  chargedDays: number | null
+  chargedHours: number | null
+  unitPrice: runtime.Decimal | null
+  lateMinutes: number | null
+  lateCharge: runtime.Decimal | null
 }
 
 export type BookingMinAggregateOutputType = {
@@ -79,6 +89,13 @@ export type BookingMinAggregateOutputType = {
   commissionRatePercent: runtime.Decimal | null
   commissionAmount: runtime.Decimal | null
   merchantPayout: runtime.Decimal | null
+  bookingMode: $Enums.BookingMode | null
+  chargedDays: number | null
+  chargedHours: number | null
+  unitPrice: runtime.Decimal | null
+  returnedAt: Date | null
+  lateMinutes: number | null
+  lateCharge: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
   acceptedAt: Date | null
@@ -118,6 +135,13 @@ export type BookingMaxAggregateOutputType = {
   commissionRatePercent: runtime.Decimal | null
   commissionAmount: runtime.Decimal | null
   merchantPayout: runtime.Decimal | null
+  bookingMode: $Enums.BookingMode | null
+  chargedDays: number | null
+  chargedHours: number | null
+  unitPrice: runtime.Decimal | null
+  returnedAt: Date | null
+  lateMinutes: number | null
+  lateCharge: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
   acceptedAt: Date | null
@@ -157,6 +181,13 @@ export type BookingCountAggregateOutputType = {
   commissionRatePercent: number
   commissionAmount: number
   merchantPayout: number
+  bookingMode: number
+  chargedDays: number
+  chargedHours: number
+  unitPrice: number
+  returnedAt: number
+  lateMinutes: number
+  lateCharge: number
   createdAt: number
   updatedAt: number
   acceptedAt: number
@@ -176,6 +207,11 @@ export type BookingAvgAggregateInputType = {
   commissionRatePercent?: true
   commissionAmount?: true
   merchantPayout?: true
+  chargedDays?: true
+  chargedHours?: true
+  unitPrice?: true
+  lateMinutes?: true
+  lateCharge?: true
 }
 
 export type BookingSumAggregateInputType = {
@@ -187,6 +223,11 @@ export type BookingSumAggregateInputType = {
   commissionRatePercent?: true
   commissionAmount?: true
   merchantPayout?: true
+  chargedDays?: true
+  chargedHours?: true
+  unitPrice?: true
+  lateMinutes?: true
+  lateCharge?: true
 }
 
 export type BookingMinAggregateInputType = {
@@ -220,6 +261,13 @@ export type BookingMinAggregateInputType = {
   commissionRatePercent?: true
   commissionAmount?: true
   merchantPayout?: true
+  bookingMode?: true
+  chargedDays?: true
+  chargedHours?: true
+  unitPrice?: true
+  returnedAt?: true
+  lateMinutes?: true
+  lateCharge?: true
   createdAt?: true
   updatedAt?: true
   acceptedAt?: true
@@ -259,6 +307,13 @@ export type BookingMaxAggregateInputType = {
   commissionRatePercent?: true
   commissionAmount?: true
   merchantPayout?: true
+  bookingMode?: true
+  chargedDays?: true
+  chargedHours?: true
+  unitPrice?: true
+  returnedAt?: true
+  lateMinutes?: true
+  lateCharge?: true
   createdAt?: true
   updatedAt?: true
   acceptedAt?: true
@@ -298,6 +353,13 @@ export type BookingCountAggregateInputType = {
   commissionRatePercent?: true
   commissionAmount?: true
   merchantPayout?: true
+  bookingMode?: true
+  chargedDays?: true
+  chargedHours?: true
+  unitPrice?: true
+  returnedAt?: true
+  lateMinutes?: true
+  lateCharge?: true
   createdAt?: true
   updatedAt?: true
   acceptedAt?: true
@@ -424,6 +486,13 @@ export type BookingGroupByOutputType = {
   commissionRatePercent: runtime.Decimal | null
   commissionAmount: runtime.Decimal | null
   merchantPayout: runtime.Decimal | null
+  bookingMode: $Enums.BookingMode | null
+  chargedDays: number | null
+  chargedHours: number | null
+  unitPrice: runtime.Decimal | null
+  returnedAt: Date | null
+  lateMinutes: number | null
+  lateCharge: runtime.Decimal | null
   createdAt: Date
   updatedAt: Date
   acceptedAt: Date | null
@@ -486,6 +555,13 @@ export type BookingWhereInput = {
   commissionRatePercent?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.EnumBookingModeNullableFilter<"Booking"> | $Enums.BookingMode | null
+  chargedDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  chargedHours?: Prisma.IntNullableFilter<"Booking"> | number | null
+  unitPrice?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  lateMinutes?: Prisma.IntNullableFilter<"Booking"> | number | null
+  lateCharge?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   acceptedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -499,6 +575,7 @@ export type BookingWhereInput = {
   review?: Prisma.XOR<Prisma.ReviewNullableScalarRelationFilter, Prisma.ReviewWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
   invoices?: Prisma.InvoiceListRelationFilter
+  extensions?: Prisma.BookingExtensionListRelationFilter
 }
 
 export type BookingOrderByWithRelationInput = {
@@ -532,6 +609,13 @@ export type BookingOrderByWithRelationInput = {
   commissionRatePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   commissionAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   merchantPayout?: Prisma.SortOrderInput | Prisma.SortOrder
+  bookingMode?: Prisma.SortOrderInput | Prisma.SortOrder
+  chargedDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  chargedHours?: Prisma.SortOrderInput | Prisma.SortOrder
+  unitPrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  returnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  lateCharge?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   acceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -545,6 +629,7 @@ export type BookingOrderByWithRelationInput = {
   review?: Prisma.ReviewOrderByWithRelationInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
   invoices?: Prisma.InvoiceOrderByRelationAggregateInput
+  extensions?: Prisma.BookingExtensionOrderByRelationAggregateInput
 }
 
 export type BookingWhereUniqueInput = Prisma.AtLeast<{
@@ -581,6 +666,13 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   commissionRatePercent?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.EnumBookingModeNullableFilter<"Booking"> | $Enums.BookingMode | null
+  chargedDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  chargedHours?: Prisma.IntNullableFilter<"Booking"> | number | null
+  unitPrice?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  lateMinutes?: Prisma.IntNullableFilter<"Booking"> | number | null
+  lateCharge?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   acceptedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -594,6 +686,7 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   review?: Prisma.XOR<Prisma.ReviewNullableScalarRelationFilter, Prisma.ReviewWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
   invoices?: Prisma.InvoiceListRelationFilter
+  extensions?: Prisma.BookingExtensionListRelationFilter
 }, "id">
 
 export type BookingOrderByWithAggregationInput = {
@@ -627,6 +720,13 @@ export type BookingOrderByWithAggregationInput = {
   commissionRatePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   commissionAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   merchantPayout?: Prisma.SortOrderInput | Prisma.SortOrder
+  bookingMode?: Prisma.SortOrderInput | Prisma.SortOrder
+  chargedDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  chargedHours?: Prisma.SortOrderInput | Prisma.SortOrder
+  unitPrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  returnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  lateCharge?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   acceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -674,6 +774,13 @@ export type BookingScalarWhereWithAggregatesInput = {
   commissionRatePercent?: Prisma.DecimalNullableWithAggregatesFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.DecimalNullableWithAggregatesFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.EnumBookingModeNullableWithAggregatesFilter<"Booking"> | $Enums.BookingMode | null
+  chargedDays?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
+  chargedHours?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
+  unitPrice?: Prisma.DecimalNullableWithAggregatesFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
+  lateMinutes?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
+  lateCharge?: Prisma.DecimalNullableWithAggregatesFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   acceptedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
@@ -710,6 +817,13 @@ export type BookingCreateInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -723,6 +837,7 @@ export type BookingCreateInput = {
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateInput = {
@@ -756,6 +871,13 @@ export type BookingUncheckedCreateInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -766,6 +888,7 @@ export type BookingUncheckedCreateInput = {
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUpdateInput = {
@@ -796,6 +919,13 @@ export type BookingUpdateInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -809,6 +939,7 @@ export type BookingUpdateInput = {
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateInput = {
@@ -842,6 +973,13 @@ export type BookingUncheckedUpdateInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -852,6 +990,7 @@ export type BookingUncheckedUpdateInput = {
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyInput = {
@@ -885,6 +1024,13 @@ export type BookingCreateManyInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -921,6 +1067,13 @@ export type BookingUpdateManyMutationInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -960,6 +1113,13 @@ export type BookingUncheckedUpdateManyInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1009,6 +1169,13 @@ export type BookingCountOrderByAggregateInput = {
   commissionRatePercent?: Prisma.SortOrder
   commissionAmount?: Prisma.SortOrder
   merchantPayout?: Prisma.SortOrder
+  bookingMode?: Prisma.SortOrder
+  chargedDays?: Prisma.SortOrder
+  chargedHours?: Prisma.SortOrder
+  unitPrice?: Prisma.SortOrder
+  returnedAt?: Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrder
+  lateCharge?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   acceptedAt?: Prisma.SortOrder
@@ -1026,6 +1193,11 @@ export type BookingAvgOrderByAggregateInput = {
   commissionRatePercent?: Prisma.SortOrder
   commissionAmount?: Prisma.SortOrder
   merchantPayout?: Prisma.SortOrder
+  chargedDays?: Prisma.SortOrder
+  chargedHours?: Prisma.SortOrder
+  unitPrice?: Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrder
+  lateCharge?: Prisma.SortOrder
 }
 
 export type BookingMaxOrderByAggregateInput = {
@@ -1059,6 +1231,13 @@ export type BookingMaxOrderByAggregateInput = {
   commissionRatePercent?: Prisma.SortOrder
   commissionAmount?: Prisma.SortOrder
   merchantPayout?: Prisma.SortOrder
+  bookingMode?: Prisma.SortOrder
+  chargedDays?: Prisma.SortOrder
+  chargedHours?: Prisma.SortOrder
+  unitPrice?: Prisma.SortOrder
+  returnedAt?: Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrder
+  lateCharge?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   acceptedAt?: Prisma.SortOrder
@@ -1098,6 +1277,13 @@ export type BookingMinOrderByAggregateInput = {
   commissionRatePercent?: Prisma.SortOrder
   commissionAmount?: Prisma.SortOrder
   merchantPayout?: Prisma.SortOrder
+  bookingMode?: Prisma.SortOrder
+  chargedDays?: Prisma.SortOrder
+  chargedHours?: Prisma.SortOrder
+  unitPrice?: Prisma.SortOrder
+  returnedAt?: Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrder
+  lateCharge?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   acceptedAt?: Prisma.SortOrder
@@ -1115,6 +1301,11 @@ export type BookingSumOrderByAggregateInput = {
   commissionRatePercent?: Prisma.SortOrder
   commissionAmount?: Prisma.SortOrder
   merchantPayout?: Prisma.SortOrder
+  chargedDays?: Prisma.SortOrder
+  chargedHours?: Prisma.SortOrder
+  unitPrice?: Prisma.SortOrder
+  lateMinutes?: Prisma.SortOrder
+  lateCharge?: Prisma.SortOrder
 }
 
 export type BookingScalarRelationFilter = {
@@ -1264,6 +1455,10 @@ export type NullableEnumBookingPaymentStatusFieldUpdateOperationsInput = {
   set?: $Enums.BookingPaymentStatus | null
 }
 
+export type NullableEnumBookingModeFieldUpdateOperationsInput = {
+  set?: $Enums.BookingMode | null
+}
+
 export type BookingCreateNestedOneWithoutPaymentsInput = {
   create?: Prisma.XOR<Prisma.BookingCreateWithoutPaymentsInput, Prisma.BookingUncheckedCreateWithoutPaymentsInput>
   connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPaymentsInput
@@ -1276,6 +1471,20 @@ export type BookingUpdateOneRequiredWithoutPaymentsNestedInput = {
   upsert?: Prisma.BookingUpsertWithoutPaymentsInput
   connect?: Prisma.BookingWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutPaymentsInput, Prisma.BookingUpdateWithoutPaymentsInput>, Prisma.BookingUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type BookingCreateNestedOneWithoutExtensionsInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutExtensionsInput, Prisma.BookingUncheckedCreateWithoutExtensionsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutExtensionsInput
+  connect?: Prisma.BookingWhereUniqueInput
+}
+
+export type BookingUpdateOneRequiredWithoutExtensionsNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutExtensionsInput, Prisma.BookingUncheckedCreateWithoutExtensionsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutExtensionsInput
+  upsert?: Prisma.BookingUpsertWithoutExtensionsInput
+  connect?: Prisma.BookingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutExtensionsInput, Prisma.BookingUpdateWithoutExtensionsInput>, Prisma.BookingUncheckedUpdateWithoutExtensionsInput>
 }
 
 export type BookingCreateNestedOneWithoutMessagesInput = {
@@ -1348,6 +1557,13 @@ export type BookingCreateWithoutRenterInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1360,6 +1576,7 @@ export type BookingCreateWithoutRenterInput = {
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutRenterInput = {
@@ -1392,6 +1609,13 @@ export type BookingUncheckedCreateWithoutRenterInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1402,6 +1626,7 @@ export type BookingUncheckedCreateWithoutRenterInput = {
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutRenterInput = {
@@ -1442,6 +1667,13 @@ export type BookingCreateWithoutMerchantInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1454,6 +1686,7 @@ export type BookingCreateWithoutMerchantInput = {
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutMerchantInput = {
@@ -1486,6 +1719,13 @@ export type BookingUncheckedCreateWithoutMerchantInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1496,6 +1736,7 @@ export type BookingUncheckedCreateWithoutMerchantInput = {
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutMerchantInput = {
@@ -1558,6 +1799,13 @@ export type BookingScalarWhereInput = {
   commissionRatePercent?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.EnumBookingModeNullableFilter<"Booking"> | $Enums.BookingMode | null
+  chargedDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  chargedHours?: Prisma.IntNullableFilter<"Booking"> | number | null
+  unitPrice?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  lateMinutes?: Prisma.IntNullableFilter<"Booking"> | number | null
+  lateCharge?: Prisma.DecimalNullableFilter<"Booking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   acceptedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -1610,6 +1858,13 @@ export type BookingCreateWithoutVehicleInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1622,6 +1877,7 @@ export type BookingCreateWithoutVehicleInput = {
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutVehicleInput = {
@@ -1654,6 +1910,13 @@ export type BookingUncheckedCreateWithoutVehicleInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1664,6 +1927,7 @@ export type BookingUncheckedCreateWithoutVehicleInput = {
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutVehicleInput = {
@@ -1720,6 +1984,13 @@ export type BookingCreateWithoutPaymentsInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1732,6 +2003,7 @@ export type BookingCreateWithoutPaymentsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutBookingInput
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutPaymentsInput = {
@@ -1765,6 +2037,13 @@ export type BookingUncheckedCreateWithoutPaymentsInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1774,6 +2053,7 @@ export type BookingUncheckedCreateWithoutPaymentsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutBookingInput
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutPaymentsInput = {
@@ -1820,6 +2100,13 @@ export type BookingUpdateWithoutPaymentsInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1832,6 +2119,7 @@ export type BookingUpdateWithoutPaymentsInput = {
   messages?: Prisma.MessageUpdateManyWithoutBookingNestedInput
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutPaymentsInput = {
@@ -1865,6 +2153,13 @@ export type BookingUncheckedUpdateWithoutPaymentsInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1873,6 +2168,223 @@ export type BookingUncheckedUpdateWithoutPaymentsInput = {
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   messages?: Prisma.MessageUncheckedUpdateManyWithoutBookingNestedInput
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
+  invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingCreateWithoutExtensionsInput = {
+  id?: string
+  source?: $Enums.BookingSource
+  offlineCustomerName?: string | null
+  offlineCustomerPhone?: string | null
+  offlineCustomerEmail?: string | null
+  offlineCustomerNotes?: string | null
+  startDate: Date | string
+  endDate: Date | string
+  totalPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.BookingStatus
+  renterNotes?: string | null
+  merchantNotes?: string | null
+  responseDeadline?: Date | string | null
+  cancellationReason?: string | null
+  paymentMethod?: $Enums.PaymentMethod | null
+  amountCollected?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  paymentNote?: string | null
+  paymentStatus?: $Enums.BookingPaymentStatus | null
+  paymentDueAt?: Date | string | null
+  paidAt?: Date | string | null
+  baseAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxSplit?: string | null
+  commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  acceptedAt?: Date | string | null
+  rejectedAt?: Date | string | null
+  completedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  renter?: Prisma.UserCreateNestedOneWithoutBookingsAsRenterInput
+  merchant: Prisma.UserCreateNestedOneWithoutBookingsAsMerchantInput
+  vehicle: Prisma.VehicleCreateNestedOneWithoutBookingsInput
+  messages?: Prisma.MessageCreateNestedManyWithoutBookingInput
+  review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+}
+
+export type BookingUncheckedCreateWithoutExtensionsInput = {
+  id?: string
+  source?: $Enums.BookingSource
+  renterId?: string | null
+  merchantId: string
+  vehicleId: string
+  offlineCustomerName?: string | null
+  offlineCustomerPhone?: string | null
+  offlineCustomerEmail?: string | null
+  offlineCustomerNotes?: string | null
+  startDate: Date | string
+  endDate: Date | string
+  totalPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.BookingStatus
+  renterNotes?: string | null
+  merchantNotes?: string | null
+  responseDeadline?: Date | string | null
+  cancellationReason?: string | null
+  paymentMethod?: $Enums.PaymentMethod | null
+  amountCollected?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  paymentNote?: string | null
+  paymentStatus?: $Enums.BookingPaymentStatus | null
+  paymentDueAt?: Date | string | null
+  paidAt?: Date | string | null
+  baseAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxSplit?: string | null
+  commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  acceptedAt?: Date | string | null
+  rejectedAt?: Date | string | null
+  completedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutBookingInput
+  review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+}
+
+export type BookingCreateOrConnectWithoutExtensionsInput = {
+  where: Prisma.BookingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingCreateWithoutExtensionsInput, Prisma.BookingUncheckedCreateWithoutExtensionsInput>
+}
+
+export type BookingUpsertWithoutExtensionsInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutExtensionsInput, Prisma.BookingUncheckedUpdateWithoutExtensionsInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutExtensionsInput, Prisma.BookingUncheckedCreateWithoutExtensionsInput>
+  where?: Prisma.BookingWhereInput
+}
+
+export type BookingUpdateToOneWithWhereWithoutExtensionsInput = {
+  where?: Prisma.BookingWhereInput
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutExtensionsInput, Prisma.BookingUncheckedUpdateWithoutExtensionsInput>
+}
+
+export type BookingUpdateWithoutExtensionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  offlineCustomerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  renterNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  merchantNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  responseDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentMethod?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  amountCollected?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  paymentNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentStatus?: Prisma.NullableEnumBookingPaymentStatusFieldUpdateOperationsInput | $Enums.BookingPaymentStatus | null
+  paymentDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  baseAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxSplit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  renter?: Prisma.UserUpdateOneWithoutBookingsAsRenterNestedInput
+  merchant?: Prisma.UserUpdateOneRequiredWithoutBookingsAsMerchantNestedInput
+  vehicle?: Prisma.VehicleUpdateOneRequiredWithoutBookingsNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutBookingNestedInput
+  review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingUncheckedUpdateWithoutExtensionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  renterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  merchantId?: Prisma.StringFieldUpdateOperationsInput | string
+  vehicleId?: Prisma.StringFieldUpdateOperationsInput | string
+  offlineCustomerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offlineCustomerNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  renterNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  merchantNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  responseDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentMethod?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  amountCollected?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  paymentNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentStatus?: Prisma.NullableEnumBookingPaymentStatusFieldUpdateOperationsInput | $Enums.BookingPaymentStatus | null
+  paymentDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  baseAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  taxSplit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutBookingNestedInput
+  review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
 }
 
@@ -1904,6 +2416,13 @@ export type BookingCreateWithoutMessagesInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1916,6 +2435,7 @@ export type BookingCreateWithoutMessagesInput = {
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutMessagesInput = {
@@ -1949,6 +2469,13 @@ export type BookingUncheckedCreateWithoutMessagesInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -1958,6 +2485,7 @@ export type BookingUncheckedCreateWithoutMessagesInput = {
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutMessagesInput = {
@@ -2004,6 +2532,13 @@ export type BookingUpdateWithoutMessagesInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2016,6 +2551,7 @@ export type BookingUpdateWithoutMessagesInput = {
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutMessagesInput = {
@@ -2049,6 +2585,13 @@ export type BookingUncheckedUpdateWithoutMessagesInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2058,6 +2601,7 @@ export type BookingUncheckedUpdateWithoutMessagesInput = {
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutReviewInput = {
@@ -2088,6 +2632,13 @@ export type BookingCreateWithoutReviewInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2100,6 +2651,7 @@ export type BookingCreateWithoutReviewInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutReviewInput = {
@@ -2133,6 +2685,13 @@ export type BookingUncheckedCreateWithoutReviewInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2142,6 +2701,7 @@ export type BookingUncheckedCreateWithoutReviewInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutReviewInput = {
@@ -2188,6 +2748,13 @@ export type BookingUpdateWithoutReviewInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2200,6 +2767,7 @@ export type BookingUpdateWithoutReviewInput = {
   messages?: Prisma.MessageUpdateManyWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutReviewInput = {
@@ -2233,6 +2801,13 @@ export type BookingUncheckedUpdateWithoutReviewInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2242,6 +2817,7 @@ export type BookingUncheckedUpdateWithoutReviewInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutInvoicesInput = {
@@ -2272,6 +2848,13 @@ export type BookingCreateWithoutInvoicesInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2284,6 +2867,7 @@ export type BookingCreateWithoutInvoicesInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutBookingInput
   review?: Prisma.ReviewCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutInvoicesInput = {
@@ -2317,6 +2901,13 @@ export type BookingUncheckedCreateWithoutInvoicesInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2326,6 +2917,7 @@ export type BookingUncheckedCreateWithoutInvoicesInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutBookingInput
   review?: Prisma.ReviewUncheckedCreateNestedOneWithoutBookingInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  extensions?: Prisma.BookingExtensionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutInvoicesInput = {
@@ -2372,6 +2964,13 @@ export type BookingUpdateWithoutInvoicesInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2384,6 +2983,7 @@ export type BookingUpdateWithoutInvoicesInput = {
   messages?: Prisma.MessageUpdateManyWithoutBookingNestedInput
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutInvoicesInput = {
@@ -2417,6 +3017,13 @@ export type BookingUncheckedUpdateWithoutInvoicesInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2426,6 +3033,7 @@ export type BookingUncheckedUpdateWithoutInvoicesInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutBookingNestedInput
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyRenterInput = {
@@ -2458,6 +3066,13 @@ export type BookingCreateManyRenterInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2496,6 +3111,13 @@ export type BookingCreateManyMerchantInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2532,6 +3154,13 @@ export type BookingUpdateWithoutRenterInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2544,6 +3173,7 @@ export type BookingUpdateWithoutRenterInput = {
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutRenterInput = {
@@ -2576,6 +3206,13 @@ export type BookingUncheckedUpdateWithoutRenterInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2586,6 +3223,7 @@ export type BookingUncheckedUpdateWithoutRenterInput = {
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutRenterInput = {
@@ -2618,6 +3256,13 @@ export type BookingUncheckedUpdateManyWithoutRenterInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2654,6 +3299,13 @@ export type BookingUpdateWithoutMerchantInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2666,6 +3318,7 @@ export type BookingUpdateWithoutMerchantInput = {
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutMerchantInput = {
@@ -2698,6 +3351,13 @@ export type BookingUncheckedUpdateWithoutMerchantInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2708,6 +3368,7 @@ export type BookingUncheckedUpdateWithoutMerchantInput = {
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutMerchantInput = {
@@ -2740,6 +3401,13 @@ export type BookingUncheckedUpdateManyWithoutMerchantInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2778,6 +3446,13 @@ export type BookingCreateManyVehicleInput = {
   commissionRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: $Enums.BookingMode | null
+  chargedDays?: number | null
+  chargedHours?: number | null
+  unitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Date | string | null
+  lateMinutes?: number | null
+  lateCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   acceptedAt?: Date | string | null
@@ -2814,6 +3489,13 @@ export type BookingUpdateWithoutVehicleInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2826,6 +3508,7 @@ export type BookingUpdateWithoutVehicleInput = {
   review?: Prisma.ReviewUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutVehicleInput = {
@@ -2858,6 +3541,13 @@ export type BookingUncheckedUpdateWithoutVehicleInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2868,6 +3558,7 @@ export type BookingUncheckedUpdateWithoutVehicleInput = {
   review?: Prisma.ReviewUncheckedUpdateOneWithoutBookingNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutBookingNestedInput
+  extensions?: Prisma.BookingExtensionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutVehicleInput = {
@@ -2900,6 +3591,13 @@ export type BookingUncheckedUpdateManyWithoutVehicleInput = {
   commissionRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   commissionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   merchantPayout?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bookingMode?: Prisma.NullableEnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode | null
+  chargedDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  chargedHours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  returnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  lateCharge?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2917,12 +3615,14 @@ export type BookingCountOutputType = {
   messages: number
   payments: number
   invoices: number
+  extensions: number
 }
 
 export type BookingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   messages?: boolean | BookingCountOutputTypeCountMessagesArgs
   payments?: boolean | BookingCountOutputTypeCountPaymentsArgs
   invoices?: boolean | BookingCountOutputTypeCountInvoicesArgs
+  extensions?: boolean | BookingCountOutputTypeCountExtensionsArgs
 }
 
 /**
@@ -2954,6 +3654,13 @@ export type BookingCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Type
  */
 export type BookingCountOutputTypeCountInvoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.InvoiceWhereInput
+}
+
+/**
+ * BookingCountOutputType without action
+ */
+export type BookingCountOutputTypeCountExtensionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BookingExtensionWhereInput
 }
 
 
@@ -2988,6 +3695,13 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   commissionRatePercent?: boolean
   commissionAmount?: boolean
   merchantPayout?: boolean
+  bookingMode?: boolean
+  chargedDays?: boolean
+  chargedHours?: boolean
+  unitPrice?: boolean
+  returnedAt?: boolean
+  lateMinutes?: boolean
+  lateCharge?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   acceptedAt?: boolean
@@ -3001,6 +3715,7 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   review?: boolean | Prisma.Booking$reviewArgs<ExtArgs>
   payments?: boolean | Prisma.Booking$paymentsArgs<ExtArgs>
   invoices?: boolean | Prisma.Booking$invoicesArgs<ExtArgs>
+  extensions?: boolean | Prisma.Booking$extensionsArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["booking"]>
 
@@ -3035,6 +3750,13 @@ export type BookingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   commissionRatePercent?: boolean
   commissionAmount?: boolean
   merchantPayout?: boolean
+  bookingMode?: boolean
+  chargedDays?: boolean
+  chargedHours?: boolean
+  unitPrice?: boolean
+  returnedAt?: boolean
+  lateMinutes?: boolean
+  lateCharge?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   acceptedAt?: boolean
@@ -3077,6 +3799,13 @@ export type BookingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   commissionRatePercent?: boolean
   commissionAmount?: boolean
   merchantPayout?: boolean
+  bookingMode?: boolean
+  chargedDays?: boolean
+  chargedHours?: boolean
+  unitPrice?: boolean
+  returnedAt?: boolean
+  lateMinutes?: boolean
+  lateCharge?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   acceptedAt?: boolean
@@ -3119,6 +3848,13 @@ export type BookingSelectScalar = {
   commissionRatePercent?: boolean
   commissionAmount?: boolean
   merchantPayout?: boolean
+  bookingMode?: boolean
+  chargedDays?: boolean
+  chargedHours?: boolean
+  unitPrice?: boolean
+  returnedAt?: boolean
+  lateMinutes?: boolean
+  lateCharge?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   acceptedAt?: boolean
@@ -3127,7 +3863,7 @@ export type BookingSelectScalar = {
   cancelledAt?: boolean
 }
 
-export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "source" | "renterId" | "merchantId" | "vehicleId" | "offlineCustomerName" | "offlineCustomerPhone" | "offlineCustomerEmail" | "offlineCustomerNotes" | "startDate" | "endDate" | "totalPrice" | "status" | "renterNotes" | "merchantNotes" | "responseDeadline" | "cancellationReason" | "paymentMethod" | "amountCollected" | "paymentNote" | "paymentStatus" | "paymentDueAt" | "paidAt" | "baseAmount" | "taxAmount" | "taxRatePercent" | "taxSplit" | "commissionRatePercent" | "commissionAmount" | "merchantPayout" | "createdAt" | "updatedAt" | "acceptedAt" | "rejectedAt" | "completedAt" | "cancelledAt", ExtArgs["result"]["booking"]>
+export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "source" | "renterId" | "merchantId" | "vehicleId" | "offlineCustomerName" | "offlineCustomerPhone" | "offlineCustomerEmail" | "offlineCustomerNotes" | "startDate" | "endDate" | "totalPrice" | "status" | "renterNotes" | "merchantNotes" | "responseDeadline" | "cancellationReason" | "paymentMethod" | "amountCollected" | "paymentNote" | "paymentStatus" | "paymentDueAt" | "paidAt" | "baseAmount" | "taxAmount" | "taxRatePercent" | "taxSplit" | "commissionRatePercent" | "commissionAmount" | "merchantPayout" | "bookingMode" | "chargedDays" | "chargedHours" | "unitPrice" | "returnedAt" | "lateMinutes" | "lateCharge" | "createdAt" | "updatedAt" | "acceptedAt" | "rejectedAt" | "completedAt" | "cancelledAt", ExtArgs["result"]["booking"]>
 export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   renter?: boolean | Prisma.Booking$renterArgs<ExtArgs>
   merchant?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3136,6 +3872,7 @@ export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   review?: boolean | Prisma.Booking$reviewArgs<ExtArgs>
   payments?: boolean | Prisma.Booking$paymentsArgs<ExtArgs>
   invoices?: boolean | Prisma.Booking$invoicesArgs<ExtArgs>
+  extensions?: boolean | Prisma.Booking$extensionsArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3159,6 +3896,7 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     review: Prisma.$ReviewPayload<ExtArgs> | null
     payments: Prisma.$PaymentPayload<ExtArgs>[]
     invoices: Prisma.$InvoicePayload<ExtArgs>[]
+    extensions: Prisma.$BookingExtensionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3191,6 +3929,13 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     commissionRatePercent: runtime.Decimal | null
     commissionAmount: runtime.Decimal | null
     merchantPayout: runtime.Decimal | null
+    bookingMode: $Enums.BookingMode | null
+    chargedDays: number | null
+    chargedHours: number | null
+    unitPrice: runtime.Decimal | null
+    returnedAt: Date | null
+    lateMinutes: number | null
+    lateCharge: runtime.Decimal | null
     createdAt: Date
     updatedAt: Date
     acceptedAt: Date | null
@@ -3598,6 +4343,7 @@ export interface Prisma__BookingClient<T, Null = never, ExtArgs extends runtime.
   review<T extends Prisma.Booking$reviewArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$reviewArgs<ExtArgs>>): Prisma.Prisma__ReviewClient<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   payments<T extends Prisma.Booking$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   invoices<T extends Prisma.Booking$invoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$invoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  extensions<T extends Prisma.Booking$extensionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$extensionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingExtensionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3657,6 +4403,13 @@ export interface BookingFieldRefs {
   readonly commissionRatePercent: Prisma.FieldRef<"Booking", 'Decimal'>
   readonly commissionAmount: Prisma.FieldRef<"Booking", 'Decimal'>
   readonly merchantPayout: Prisma.FieldRef<"Booking", 'Decimal'>
+  readonly bookingMode: Prisma.FieldRef<"Booking", 'BookingMode'>
+  readonly chargedDays: Prisma.FieldRef<"Booking", 'Int'>
+  readonly chargedHours: Prisma.FieldRef<"Booking", 'Int'>
+  readonly unitPrice: Prisma.FieldRef<"Booking", 'Decimal'>
+  readonly returnedAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly lateMinutes: Prisma.FieldRef<"Booking", 'Int'>
+  readonly lateCharge: Prisma.FieldRef<"Booking", 'Decimal'>
   readonly createdAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly acceptedAt: Prisma.FieldRef<"Booking", 'DateTime'>
@@ -4180,6 +4933,30 @@ export type Booking$invoicesArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.InvoiceScalarFieldEnum | Prisma.InvoiceScalarFieldEnum[]
+}
+
+/**
+ * Booking.extensions
+ */
+export type Booking$extensionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BookingExtension
+   */
+  select?: Prisma.BookingExtensionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BookingExtension
+   */
+  omit?: Prisma.BookingExtensionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BookingExtensionInclude<ExtArgs> | null
+  where?: Prisma.BookingExtensionWhereInput
+  orderBy?: Prisma.BookingExtensionOrderByWithRelationInput | Prisma.BookingExtensionOrderByWithRelationInput[]
+  cursor?: Prisma.BookingExtensionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BookingExtensionScalarFieldEnum | Prisma.BookingExtensionScalarFieldEnum[]
 }
 
 /**

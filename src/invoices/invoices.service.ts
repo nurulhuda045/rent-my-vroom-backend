@@ -1,3 +1,4 @@
+import { rentalDurationLabel } from '../pricing/rental-charge';
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
@@ -20,6 +21,11 @@ export function financialYear(date: Date): string {
 }
 
 /** "Make Model (PLATE)", or just "Make Model" for a low-speed EV with no plate. */
+/** "14 Jan 2027, 11:59 pm" in India time. */
+function istDateTime(date: Date): string {
+  return date.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+}
+
 function vehicleLabel(v: { make: string; model: string; licensePlate: string | null }): string {
   const name = `${v.make} ${v.model}`;
   return v.licensePlate ? `${name} (${v.licensePlate})` : name;
@@ -58,10 +64,19 @@ export class InvoicesService {
     const address = [m.addressLine1, m.addressLine2, m.city, m.state, m.postalCode, m.country]
       .filter(Boolean)
       .join(', ');
-    const days = Math.max(
-      1,
-      Math.ceil((booking.endDate.getTime() - booking.startDate.getTime()) / (24 * 60 * 60 * 1000)),
-    );
+    // Bookings made before hourly pricing were charged per started day.
+    const charged =
+      booking.chargedDays !== null && booking.chargedDays !== undefined
+        ? { days: booking.chargedDays, hours: booking.chargedHours ?? 0 }
+        : {
+            days: Math.max(
+              1,
+              Math.ceil(
+                (booking.endDate.getTime() - booking.startDate.getTime()) / (24 * 60 * 60 * 1000),
+              ),
+            ),
+            hours: 0,
+          };
 
     const issuedAt = new Date();
     const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`
@@ -102,7 +117,10 @@ export class InvoicesService {
             vehicle: vehicleLabel(booking.vehicle),
             startDate: booking.startDate.toISOString(),
             endDate: booking.endDate.toISOString(),
-            days,
+            days: charged.days,
+            hours: charged.hours,
+            bookingMode: booking.bookingMode ?? null,
+            duration: rentalDurationLabel(charged),
             paymentRef: booking.payments[0]?.providerPaymentId ?? null,
             paymentProvider: booking.payments[0]?.provider ?? null,
           },
@@ -115,6 +133,57 @@ export class InvoicesService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Bring an issued invoice up to date after a paid extension or a late
+   * return: new totals and tax split, the new return time and duration, and
+   * a line for each extra. Does nothing when no invoice was issued.
+   */
+  async refreshForBooking(bookingId: string): Promise<void> {
+    const invoice = await this.prisma.invoice.findUnique({ where: { bookingId } });
+    if (!invoice || invoice.status !== InvoiceStatus.ISSUED) return;
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { extensions: { where: { status: 'PAID' }, orderBy: { paidAt: 'asc' } } },
+    });
+    if (!booking) return;
+
+    const breakup = await this.pricing.breakupForBooking(booking);
+    const details = (invoice.details ?? {}) as Record<string, unknown>;
+    const days = booking.chargedDays ?? Number(details.days ?? 1);
+    const hours = booking.chargedHours ?? Number(details.hours ?? 0);
+    const extensions = booking.extensions.map((ext) => ({
+      label: `Extension to ${istDateTime(ext.newEndDate)}`,
+      amount: Number(ext.extraAmount),
+    }));
+    const lateCharge = Number(booking.lateCharge ?? 0);
+    const lateReturn =
+      lateCharge > 0
+        ? { label: 'Late return (paid at the counter)', amount: lateCharge, minutes: booking.lateMinutes ?? null }
+        : null;
+
+    await this.prisma.invoice.update({
+      where: { id: invoice.id },
+      data: {
+        baseAmount: breakup.baseAmount,
+        taxAmount: breakup.taxAmount,
+        totalAmount: breakup.total,
+        taxRatePercent: breakup.taxRatePercent,
+        taxLines: breakup.taxes as unknown as Prisma.InputJsonValue,
+        details: {
+          ...details,
+          endDate: booking.endDate.toISOString(),
+          days,
+          hours,
+          duration: rentalDurationLabel({ days, hours }),
+          bookingMode: booking.bookingMode ?? null,
+          returnedAt: booking.returnedAt?.toISOString() ?? null,
+          extensions,
+          lateReturn,
+        } as Prisma.InputJsonValue,
+      },
+    });
   }
 
   /** Mark the invoice cancelled when the booking's payment is refunded. */
@@ -224,6 +293,9 @@ export class InvoicesService {
       seller: invoice.seller,
       buyer: invoice.buyer,
       details: invoice.details,
+      // Extra tax-inclusive lines after the rental itself.
+      extensions: (invoice.details as any)?.extensions ?? [],
+      lateReturn: (invoice.details as any)?.lateReturn ?? null,
       baseAmount: Number(invoice.baseAmount),
       taxRatePercent: Number(invoice.taxRatePercent),
       taxes: invoice.taxLines,

@@ -11,6 +11,7 @@ import {
   IsEnum,
   ValidateIf,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { VehicleKind, VehicleRegistration } from '../../generated/prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
@@ -44,19 +45,23 @@ export const VEHICLE_SEARCH_RADIUS_LIMITS = {
 export class CreateVehicleDto {
   @ApiProperty({ example: 'Toyota' })
   @IsString()
+  @MaxLength(60)
   make: string;
 
   @ApiProperty({ example: 'Camry' })
   @IsString()
+  @MaxLength(60)
   model: string;
 
   @ApiProperty({ example: 2022 })
   @IsInt()
   @Min(1900)
+  @Max(2100)
   year: number;
 
   @ApiProperty({ example: 'Black' })
   @IsString()
+  @MaxLength(40)
   color: string;
 
   @ApiProperty({
@@ -66,6 +71,7 @@ export class CreateVehicleDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   licensePlate?: string | null;
 
   @ApiProperty({ enum: VehicleKind, required: false, default: VehicleKind.CAR })
@@ -93,34 +99,45 @@ export class CreateVehicleDto {
   @IsBoolean()
   helmetIncluded?: boolean | null;
 
-  @ApiProperty({ example: 10.5 })
+  @ApiProperty({
+    example: 80,
+    description:
+      'Price for each hour left over after whole days, capped at the day price. 0 = day rentals only (a part day costs a full day).',
+  })
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(100000)
   pricePerHour: number;
 
   @ApiProperty({ example: 75.0 })
   @IsNumber()
   @Type(() => Number)
-  @Min(0)
+  @Min(1)
+  @Max(100000)
   pricePerDay: number;
 
   @ApiProperty({ example: 5 })
   @IsInt()
   @Min(1)
+  @Max(60)
   seats: number;
 
   @ApiProperty({ example: 'Petrol' })
   @IsString()
+  @MaxLength(30)
   fuelType: string;
 
   @ApiProperty({ example: 'Automatic' })
   @IsString()
+  @MaxLength(30)
   transmission: string;
 
   @ApiProperty({ example: 50000, required: false })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(2000000)
   mileage?: number;
 
   @ApiProperty({
@@ -129,18 +146,22 @@ export class CreateVehicleDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ example: ['AC', 'GPS', 'Bluetooth'], required: false })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(20)
+  @MaxLength(40, { each: true })
   features?: string[];
 
   @ApiProperty({ example: ['vehicle-image/12/1706980301-abcd123.jpg'], required: false })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(10)
   imageKeys?: string[];
 
   @ApiProperty({ example: true, required: false })
@@ -153,22 +174,26 @@ export class UpdateVehicleDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   make?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   model?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()
   @Min(1900)
+  @Max(2100)
   year?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(40)
   color?: string;
 
   @ApiProperty({
@@ -178,6 +203,7 @@ export class UpdateVehicleDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   licensePlate?: string | null;
 
   @ApiProperty({ enum: VehicleKind, required: false, default: VehicleKind.CAR })
@@ -210,51 +236,62 @@ export class UpdateVehicleDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(100000)
   pricePerHour?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
-  @Min(0)
+  @Min(1)
+  @Max(100000)
   pricePerDay?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(60)
   seats?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(30)
   fuelType?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(30)
   transmission?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(2000000)
   mileage?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(20)
+  @MaxLength(40, { each: true })
   features?: string[];
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(10)
   imageKeys?: string[];
 
   @ApiProperty({ required: false })

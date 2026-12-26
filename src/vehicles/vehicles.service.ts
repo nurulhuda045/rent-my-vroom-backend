@@ -60,6 +60,22 @@ export function withLicenceFlag<T extends { registrationType: VehicleRegistratio
   };
 }
 
+/** "mh-01 ab 1234" -> "MH01AB1234". */
+export function normalisePlate(plate: string): string {
+  return plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * Indian number plates: state code, RTO number, up to 3 series letters and up
+ * to 4 digits (MH01AB1234, DL3CAB1234, KA05M1234), or Bharat series (22BH1234AA).
+ */
+export function isValidIndianPlate(plate: string): boolean {
+  return (
+    /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
+    /^[0-9]{2}BH[0-9]{4}[A-Z]{1,2}$/.test(plate)
+  );
+}
+
 type VehicleDistanceRow = {
   id: string;
   distanceKm: number;
@@ -82,6 +98,7 @@ export class VehiclesService {
     if (shape.licensePlate) {
       await this.checkLicensePlateUnique(shape.licensePlate);
     }
+    this.checkPricesAndYear(dto);
 
     const vehicle = await this.prisma.vehicle.create({
       data: {
@@ -180,6 +197,7 @@ export class VehiclesService {
     this.verifyOwnership(vehicle.merchantId, merchantId);
 
     const shape = this.resolveListingShape(dto, vehicle);
+    this.checkPricesAndYear(dto, vehicle);
     const shapeChanged =
       shape.vehicleKind !== vehicle.vehicleKind ||
       shape.registrationType !== vehicle.registrationType ||
@@ -194,7 +212,7 @@ export class VehiclesService {
     }
 
     if (shape.licensePlate && shape.licensePlate !== vehicle.licensePlate) {
-      await this.checkLicensePlateUnique(shape.licensePlate);
+      await this.checkLicensePlateUnique(shape.licensePlate, id);
     }
 
     // Renters booked under the old type (e.g. without a licence for a
@@ -265,13 +283,51 @@ export class VehiclesService {
   /**
    * Check if license plate is unique
    */
-  private async checkLicensePlateUnique(licensePlate: string) {
-    const existing = await this.prisma.vehicle.findUnique({
-      where: { licensePlate },
-    });
+  private async checkLicensePlateUnique(licensePlate: string, excludeVehicleId?: string) {
+    // Older listings may have been saved with spaces or dashes ("MH 01 AB
+    // 1234"), so compare plates with those taken out.
+    const plate = normalisePlate(licensePlate);
+    const existing = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Vehicle"
+      WHERE regexp_replace(upper("licensePlate"), '[^A-Z0-9]', '', 'g') = ${plate}
+      ${excludeVehicleId ? Prisma.sql`AND id <> ${excludeVehicleId}::uuid` : Prisma.empty}
+      LIMIT 1
+    `;
 
-    if (existing) {
+    if (existing.length > 0) {
       throw new ConflictException(ERROR_MESSAGES.VEHICLE_LICENSE_EXISTS);
+    }
+  }
+
+  /**
+   * The plate to store: written without spaces or dashes in capitals
+   * ("MH01AB1234"). A plate the merchant left as it was keeps its stored form,
+   * so older listings aren't treated as changed; a new plate must look like an
+   * Indian number plate.
+   */
+  private resolvePlate(input: string | null | undefined, current?: string | null): string | null {
+    if (input === undefined) return current?.trim() ? current : null;
+    if (input === null || !input.trim()) return null;
+    const plate = normalisePlate(input);
+    if (current && normalisePlate(current) === plate) return current;
+    if (!isValidIndianPlate(plate)) {
+      throw new BadRequestException(ERROR_MESSAGES.VEHICLE_PLATE_INVALID);
+    }
+    return plate;
+  }
+
+  /** The hourly price can't be above the day price, and the year can't be in the future. */
+  private checkPricesAndYear(
+    input: { pricePerDay?: number; pricePerHour?: number; year?: number },
+    current?: Vehicle,
+  ) {
+    const perDay = Number(input.pricePerDay ?? current?.pricePerDay ?? 0);
+    const perHour = Number(input.pricePerHour ?? current?.pricePerHour ?? 0);
+    if (perHour > 0 && perHour > perDay) {
+      throw new BadRequestException(ERROR_MESSAGES.VEHICLE_HOURLY_ABOVE_DAILY);
+    }
+    if (input.year !== undefined && input.year > new Date().getFullYear() + 1) {
+      throw new BadRequestException(ERROR_MESSAGES.VEHICLE_YEAR_INVALID);
     }
   }
 
@@ -287,8 +343,7 @@ export class VehiclesService {
     const registrationType =
       input.registrationType ?? current?.registrationType ?? VehicleRegistration.REGISTERED;
     const fuelType = input.fuelType ?? current?.fuelType ?? '';
-    const rawPlate = input.licensePlate !== undefined ? input.licensePlate : current?.licensePlate;
-    const licensePlate = typeof rawPlate === 'string' && rawPlate.trim() ? rawPlate.trim() : null;
+    const licensePlate = this.resolvePlate(input.licensePlate, current?.licensePlate);
 
     if (registrationType === VehicleRegistration.LOW_SPEED_EV) {
       if (vehicleKind !== VehicleKind.TWO_WHEELER) {

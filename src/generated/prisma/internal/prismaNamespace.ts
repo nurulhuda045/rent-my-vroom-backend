@@ -402,6 +402,7 @@ export const ModelName = {
   Vehicle: 'Vehicle',
   Booking: 'Booking',
   Payment: 'Payment',
+  BookingExtension: 'BookingExtension',
   Message: 'Message',
   Review: 'Review',
   OTP: 'OTP',
@@ -424,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "refreshToken" | "vehicle" | "booking" | "payment" | "message" | "review" | "oTP" | "systemConfig" | "kYC" | "invoice" | "accountDeletionRequest"
+    modelProps: "user" | "refreshToken" | "vehicle" | "booking" | "payment" | "bookingExtension" | "message" | "review" | "oTP" | "systemConfig" | "kYC" | "invoice" | "accountDeletionRequest"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -795,6 +796,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PaymentCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PaymentCountAggregateOutputType> | number
+        }
+      }
+    }
+    BookingExtension: {
+      payload: Prisma.$BookingExtensionPayload<ExtArgs>
+      fields: Prisma.BookingExtensionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BookingExtensionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BookingExtensionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        findFirst: {
+          args: Prisma.BookingExtensionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BookingExtensionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        findMany: {
+          args: Prisma.BookingExtensionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>[]
+        }
+        create: {
+          args: Prisma.BookingExtensionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        createMany: {
+          args: Prisma.BookingExtensionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BookingExtensionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>[]
+        }
+        delete: {
+          args: Prisma.BookingExtensionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        update: {
+          args: Prisma.BookingExtensionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BookingExtensionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BookingExtensionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BookingExtensionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BookingExtensionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingExtensionPayload>
+        }
+        aggregate: {
+          args: Prisma.BookingExtensionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBookingExtension>
+        }
+        groupBy: {
+          args: Prisma.BookingExtensionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BookingExtensionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BookingExtensionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BookingExtensionCountAggregateOutputType> | number
         }
       }
     }
@@ -1463,6 +1538,13 @@ export const BookingScalarFieldEnum = {
   commissionRatePercent: 'commissionRatePercent',
   commissionAmount: 'commissionAmount',
   merchantPayout: 'merchantPayout',
+  bookingMode: 'bookingMode',
+  chargedDays: 'chargedDays',
+  chargedHours: 'chargedHours',
+  unitPrice: 'unitPrice',
+  returnedAt: 'returnedAt',
+  lateMinutes: 'lateMinutes',
+  lateCharge: 'lateCharge',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   acceptedAt: 'acceptedAt',
@@ -1477,6 +1559,7 @@ export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeo
 export const PaymentScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
+  extensionId: 'extensionId',
   userId: 'userId',
   amount: 'amount',
   currency: 'currency',
@@ -1493,6 +1576,26 @@ export const PaymentScalarFieldEnum = {
 } as const
 
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
+
+
+export const BookingExtensionScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  status: 'status',
+  previousEndDate: 'previousEndDate',
+  newEndDate: 'newEndDate',
+  newDays: 'newDays',
+  newHours: 'newHours',
+  extraAmount: 'extraAmount',
+  paymentDueAt: 'paymentDueAt',
+  declineReason: 'declineReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  decidedAt: 'decidedAt',
+  paidAt: 'paidAt'
+} as const
+
+export type BookingExtensionScalarFieldEnum = (typeof BookingExtensionScalarFieldEnum)[keyof typeof BookingExtensionScalarFieldEnum]
 
 
 export const MessageScalarFieldEnum = {
@@ -1837,6 +1940,20 @@ export type ListEnumBookingPaymentStatusFieldRefInput<$PrismaModel> = FieldRefIn
 
 
 /**
+ * Reference to a field of type 'BookingMode'
+ */
+export type EnumBookingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingMode'>
+    
+
+
+/**
+ * Reference to a field of type 'BookingMode[]'
+ */
+export type ListEnumBookingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingMode[]'>
+    
+
+
+/**
  * Reference to a field of type 'PaymentStatus'
  */
 export type EnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentStatus'>
@@ -1847,6 +1964,20 @@ export type EnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'PaymentStatus[]'
  */
 export type ListEnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BookingExtensionStatus'
+ */
+export type EnumBookingExtensionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingExtensionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'BookingExtensionStatus[]'
+ */
+export type ListEnumBookingExtensionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingExtensionStatus[]'>
     
 
 
@@ -2075,6 +2206,7 @@ export type GlobalOmitConfig = {
   vehicle?: Prisma.VehicleOmit
   booking?: Prisma.BookingOmit
   payment?: Prisma.PaymentOmit
+  bookingExtension?: Prisma.BookingExtensionOmit
   message?: Prisma.MessageOmit
   review?: Prisma.ReviewOmit
   oTP?: Prisma.OTPOmit

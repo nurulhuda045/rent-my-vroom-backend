@@ -251,7 +251,7 @@ describeE2E('Renter flow (e2e)', () => {
     const created = await http
       .post('/bookings')
       .set(auth(renterToken))
-      .send({ vehicleId, startDate: at(3), endDate: at(5), renterNotes: 'Weekend trip' })
+      .send({ vehicleId, startDate: at(3), endDate: at(4), renterNotes: 'Weekend trip' })
       .expect(201);
     bookingId = created.body.id;
     expect(created.body.status).toBe('PENDING');
@@ -326,7 +326,7 @@ describeE2E('Renter flow (e2e)', () => {
 
   it('quotes a price with the tax breakup before booking', async () => {
     const res = await http
-      .get(`/bookings/quote?vehicleId=${vehicleId}&startDate=${at(30)}&endDate=${at(31)}`)
+      .get(`/bookings/quote?vehicleId=${vehicleId}&startDate=${at(30)}&endDate=${at(30)}&bookingMode=DAILY`)
       .set(auth(renterToken))
       .expect(200);
     expect(res.body).toMatchObject({ days: 1, available: true });
@@ -335,6 +335,28 @@ describeE2E('Renter flow (e2e)', () => {
       baseAmount: 423.73,
       taxAmount: 76.27,
     });
+  });
+
+  it('quotes by the day or by the hour, never mixed', async () => {
+    const start = at(30);
+    const hours = (n: number) => new Date(new Date(start).getTime() + n * 3600000).toISOString();
+    const quote = (qs: string) =>
+      http.get(`/bookings/quote?vehicleId=${vehicleId}&startDate=${start}&${qs}`).set(auth(renterToken));
+    // ₹500 a day, ₹100 an hour.
+    const hourly = (await quote(`endDate=${hours(3)}&bookingMode=HOURLY&hours=3`).expect(200)).body;
+    expect(hourly).toMatchObject({ bookingMode: 'HOURLY', days: 0, hours: 3, pricePerHour: 100 });
+    expect(hourly.priceBreakup.total).toBe(300);
+    expect(new Date(hourly.endDate).toISOString()).toBe(hours(3));
+    // Day bookings: pick-up day to return day, both counted, due back 11:59 PM India time.
+    const daily = (await quote(`endDate=${at(32)}&bookingMode=DAILY`).expect(200)).body;
+    expect(daily).toMatchObject({ bookingMode: 'DAILY', days: 3, hours: 0 });
+    expect(daily.priceBreakup.total).toBe(1500);
+    expect(new Date(daily.endDate).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })).toBe(
+      '23:59:00',
+    );
+    // 24 hours or more is a day booking; 0 hours is refused.
+    await quote(`endDate=${hours(24)}&bookingMode=HOURLY&hours=24`).expect(400);
+    await quote(`endDate=${hours(1)}&bookingMode=HOURLY&hours=0`).expect(400);
   });
 
   it('issues a numbered tax invoice once paid, in the merchant name', async () => {
@@ -359,6 +381,7 @@ describeE2E('Renter flow (e2e)', () => {
     expect(html.headers['content-type']).toMatch(/text\/html/);
     expect(html.text).toContain('Pune Wheels');
     expect(html.text).toContain('CGST @ 9%');
+    expect(html.text).toContain('2 days');
 
     await http.get(`/invoices/bookings/${bookingId}`).set(auth(renter2Token)).expect(403);
   });

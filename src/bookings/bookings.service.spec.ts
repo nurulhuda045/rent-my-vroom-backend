@@ -28,6 +28,10 @@ const makeService = () => {
       update: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    bookingExtension: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     $executeRaw: jest.fn().mockResolvedValue(0),
   };
   // Interactive transactions run the callback against the same mock client.
@@ -57,6 +61,7 @@ const makeService = () => {
       systemConfigService,
       paymentsService,
       new PricingService({ get: jest.fn().mockResolvedValue(null) } as any),
+      { refreshForBooking: jest.fn() } as any,
     ),
     prisma,
     messagingService,
@@ -360,7 +365,9 @@ describe('BookingsService online payment + concurrency', () => {
     expect(data.paymentStatus).toBe(BookingPaymentStatus.UNPAID);
     expect(data.paymentDueAt).toBeInstanceOf(Date);
     expect(data.responseDeadline).toBeUndefined();
-    expect(data.totalPrice).toBe(200);
+    // By the day: pick-up day to return day, both counted = 3 days at 100.
+    expect(data.totalPrice).toBe(300);
+    expect(data).toMatchObject({ bookingMode: 'DAILY', chargedDays: 3, chargedHours: 0, unitPrice: 100 });
     expect(messagingService.notifyNewBookingMerchant).not.toHaveBeenCalled();
   });
 

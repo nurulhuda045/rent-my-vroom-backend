@@ -23,6 +23,8 @@ import {
 import { OTPService } from '../otp/otp.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { FileType } from '../uploads/dto/uploads.dto';
+import { gstinMatchesState } from '../common/constants/indian-states';
+import { ERROR_MESSAGES } from '../common';
 import { Role, RegistrationStep, KYCStatus, LicenseStatus } from '../generated/prisma/client';
 
 /** Seconds a just-rotated refresh token keeps working, for concurrent refreshes. */
@@ -230,6 +232,10 @@ export class AuthService implements OnModuleInit {
 
     if (user.registrationStep !== RegistrationStep.PHONE_VERIFIED) {
       throw new ConflictException('Invalid registration step');
+    }
+
+    if (!gstinMatchesState(dto.gstNumber, dto.state)) {
+      throw new BadRequestException(ERROR_MESSAGES.GSTIN_STATE_MISMATCH);
     }
 
     // Update user profile with address

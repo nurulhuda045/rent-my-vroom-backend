@@ -7,12 +7,17 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  BookingQuoteQueryDto,
+  CompleteBookingDto,
   CreateBookingDto,
+  CreateExtensionDto,
   CreateOfflineBookingDto,
   UpdateBookingStatusDto,
   UpdateOfflinePaymentDto,
 } from './dto/bookings.dto';
 import {
+  BookingExtensionStatus,
+  BookingMode,
   BookingPaymentStatus,
   BookingSource,
   BookingStatus,
@@ -27,7 +32,14 @@ import { SystemConfigService } from '../system-config/system-config.service';
 import { ERROR_MESSAGES, paymentWindowMinutes } from '../common';
 import { PaymentsService } from '../payments/payments.service';
 import { PricingService } from '../pricing/pricing.service';
+import { InvoicesService } from '../invoices/invoices.service';
 import { computePriceBreakup } from '../pricing/pricing';
+import {
+  RentalChargeError,
+  bookingCharge,
+  lateReturnCharge,
+  LATE_GRACE_MINUTES,
+} from '../pricing/rental-charge';
 
 type TxClient = Prisma.TransactionClient;
 
@@ -84,6 +96,62 @@ const VISIBLE_TO_MERCHANT: Prisma.BookingWhereInput = {
   OR: [{ paymentStatus: null }, { paymentStatus: { not: BookingPaymentStatus.UNPAID } }],
 };
 
+/** The latest extension request, read with every booking. */
+const LATEST_EXTENSION = { orderBy: { createdAt: 'desc' }, take: 1 } as const;
+
+type ExtensionRow = {
+  id: string;
+  status: BookingExtensionStatus;
+  newEndDate: Date;
+  newDays: number | null;
+  newHours: number | null;
+  extraAmount: unknown;
+  paymentDueAt: Date | null;
+  declineReason: string | null;
+  createdAt: Date;
+  decidedAt: Date | null;
+  paidAt: Date | null;
+};
+
+export function presentExtension(ext: ExtensionRow | null | undefined) {
+  if (!ext) return null;
+  return {
+    id: ext.id,
+    status: ext.status,
+    newEndDate: ext.newEndDate,
+    days: ext.newDays,
+    hours: ext.newHours,
+    extraAmount: Number(ext.extraAmount),
+    paymentDueAt: ext.paymentDueAt,
+    declineReason: ext.declineReason,
+    createdAt: ext.createdAt,
+    decidedAt: ext.decidedAt,
+    paidAt: ext.paidAt,
+  };
+}
+
+/**
+ * Adds the booking-mode fields apps read: `hours` for hourly bookings,
+ * `returnDueAt` (the end date) and the latest `extension`.
+ */
+function presentBooking<
+  T extends {
+    endDate: Date;
+    bookingMode?: BookingMode | null;
+    chargedHours?: number | null;
+    extensions?: ExtensionRow[];
+  },
+>(booking: T) {
+  if (!booking) return booking;
+  const { extensions, ...rest } = booking;
+  return {
+    ...rest,
+    hours: booking.bookingMode === BookingMode.HOURLY ? (booking.chargedHours ?? null) : null,
+    returnDueAt: booking.endDate,
+    extension: presentExtension(extensions?.[0]),
+  };
+}
+
 /** Details a merchant sees for the renter on their own booking. */
 const BOOKING_RENTER_FIELDS = {
   id: true,
@@ -101,51 +169,68 @@ export class BookingsService {
     private systemConfigService: SystemConfigService,
     private paymentsService: PaymentsService,
     private pricingService: PricingService,
+    private invoicesService: InvoicesService,
   ) {}
 
   /**
    * Price quote for a renter before booking: tax-inclusive total with its
    * breakup and whether the dates are free. Does not hold the car.
    */
-  async quote(vehicleId: string, start: string, end: string) {
-    const startDate = new Date(start);
-    const endDate = new Date(end);
-    // Independent reads, run together (one round trip instead of three).
-    const [vehicle, overlapping, rates] = await Promise.all([
-      this.prisma.vehicle.findUnique({
-        where: { id: vehicleId },
-        select: { pricePerDay: true, isAvailable: true },
-      }),
-      this.findOverlappingBooking(vehicleId, startDate, endDate),
-      this.pricingService.getRates(),
-    ]);
+  async quote(query: BookingQuoteQueryDto) {
+    const vehicleId = query.vehicleId;
+    const startDate = new Date(query.startDate);
+    const requestedEnd = new Date(query.endDate);
+    const vehicle = await this.prisma.vehicle.findUnique({
+      where: { id: vehicleId },
+      select: { pricePerDay: true, pricePerHour: true, isAvailable: true },
+    });
     if (!vehicle) {
       throw new NotFoundException(ERROR_MESSAGES.VEHICLE_NOT_FOUND);
     }
-    if (endDate <= startDate) {
+    if (!query.bookingMode && requestedEnd <= startDate) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
 
-    const days = this.rentalDays(startDate, endDate);
-    const total = Number(vehicle.pricePerDay) * days;
+    const charge = this.chargeFor(vehicle, {
+      mode: query.bookingMode,
+      start: startDate,
+      end: requestedEnd,
+      hours: query.hours,
+    });
+    const [overlapping, rates] = await Promise.all([
+      this.findOverlappingBooking(vehicleId, startDate, charge.endDate),
+      this.pricingService.getRates(),
+    ]);
 
     return {
       vehicleId,
       startDate,
-      endDate,
-      days,
-      pricePerDay: Number(vehicle.pricePerDay),
+      // The return due time: 11:59 PM on the last day, or pick-up + hours.
+      endDate: charge.endDate,
+      bookingMode: charge.mode,
+      days: charge.days,
+      hours: charge.hours,
+      pricePerDay: charge.pricePerDay,
+      pricePerHour: charge.pricePerHour,
       available: vehicle.isAvailable && !overlapping && startDate > new Date(),
-      priceBreakup: computePriceBreakup(total, rates),
+      priceBreakup: computePriceBreakup(charge.total, rates),
     };
   }
 
-  /** Whole days, rounded up; a part day counts as a full day (minimum 1). */
-  private rentalDays(startDate: Date, endDate: Date): number {
-    return Math.max(
-      1,
-      Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
-    );
+  /** The booking's price and return due time, by the day or by the hour (never mixed). */
+  private chargeFor(
+    vehicle: { pricePerDay: unknown; pricePerHour?: unknown },
+    input: { mode?: BookingMode | null; start: Date; end?: Date | null; hours?: number | null },
+  ) {
+    try {
+      return bookingCharge(
+        { pricePerDay: Number(vehicle.pricePerDay), pricePerHour: Number(vehicle.pricePerHour ?? 0) },
+        input,
+      );
+    } catch (error) {
+      if (error instanceof RentalChargeError) throw new BadRequestException(error.message);
+      throw error;
+    }
   }
 
   /** Adds the renter-facing tax breakup to a booking. */
@@ -198,17 +283,25 @@ export class BookingsService {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_LICENCE_REQUIRED);
     }
 
-    // Calculate total price
+    // Price and return due time, by the day or by the hour.
     const startDate = new Date(dto.startDate);
-    const endDate = new Date(dto.endDate);
+    const requestedEnd = new Date(dto.endDate);
 
     if (startDate <= new Date()) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_PAST_DATE);
     }
 
-    if (endDate <= startDate) {
+    if (!dto.bookingMode && requestedEnd <= startDate) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
+
+    const charge = this.chargeFor(vehicle, {
+      mode: dto.bookingMode,
+      start: startDate,
+      end: requestedEnd,
+      hours: dto.hours,
+    });
+    const endDate = charge.endDate;
 
     // The renter's licence must stay valid for the whole rental.
     if (
@@ -224,8 +317,7 @@ export class BookingsService {
       throw new BadRequestException('You cannot book your own vehicle');
     }
 
-    const days = this.rentalDays(startDate, endDate);
-    const totalPrice = Number(vehicle.pricePerDay) * days;
+    const totalPrice = charge.total;
     // Tax-inclusive price split + 15% platform fee, frozen on the booking.
     const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: true });
 
@@ -275,6 +367,10 @@ export class BookingsService {
           endDate,
           totalPrice,
           ...pricing.columns,
+          bookingMode: charge.mode,
+          chargedDays: charge.days,
+          chargedHours: charge.hours,
+          unitPrice: charge.unitPrice,
           renterNotes: dto.renterNotes,
           status: BookingStatus.PENDING,
           paymentStatus: BookingPaymentStatus.UNPAID,
@@ -299,12 +395,13 @@ export class BookingsService {
         review: true,
         vehicle: true,
         merchant: { select: BOOKING_MERCHANT_FIELDS },
+        extensions: LATEST_EXTENSION,
       },
       orderBy: { createdAt: 'desc' },
     });
 
     const rates = await this.pricingService.getRates();
-    return bookings.map(presentMerchant).map((booking) => ({
+    return bookings.map(presentMerchant).map(presentBooking).map((booking) => ({
       ...booking,
       priceBreakup: computePriceBreakup(
         Number(booking.totalPrice),
@@ -332,6 +429,7 @@ export class BookingsService {
           vehicle: true,
           merchant: { select: BOOKING_MERCHANT_FIELDS },
           renter: { select: BOOKING_RENTER_FIELDS },
+          extensions: LATEST_EXTENSION,
         },
       }),
       this.prisma.message.count({
@@ -349,7 +447,7 @@ export class BookingsService {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
     }
 
-    return { ...(await this.withBreakup(presentMerchant(booking))), unreadMessages };
+    return { ...(await this.withBreakup(presentBooking(presentMerchant(booking)))), unreadMessages };
   }
 
   async findMerchantBookings(merchantId: string, source?: BookingSource) {
@@ -370,11 +468,12 @@ export class BookingsService {
             email: true,
           },
         },
+        extensions: LATEST_EXTENSION,
       },
       orderBy: { createdAt: 'desc' },
     });
 
-    return bookings;
+    return bookings.map(presentBooking);
   }
 
   async acceptBooking(bookingId: string, merchantId: string, dto?: UpdateBookingStatusDto) {
@@ -474,7 +573,35 @@ export class BookingsService {
     return updated;
   }
 
-  async completeBooking(bookingId: string, merchantId: string) {
+  /**
+   * What a return at `returnedAt` (default now) would cost in late charges.
+   * For the merchant's return screen; nothing is saved.
+   */
+  async returnQuote(bookingId: string, merchantId: string, returnedAt?: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { vehicle: true },
+    });
+    if (!booking) throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
+    if (booking.merchantId !== merchantId) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_MANAGE_UNAUTHORIZED);
+    }
+    const at = returnedAt ? new Date(returnedAt) : new Date();
+    const late = lateReturnCharge(this.lateRates(booking), booking.endDate, at);
+    return {
+      returnDueAt: booking.endDate,
+      returnedAt: at,
+      graceMinutes: LATE_GRACE_MINUTES,
+      ...late,
+    };
+  }
+
+  /**
+   * The merchant marks the vehicle returned. A return more than 30 minutes
+   * after the due time adds a late charge, paid at the counter: it joins the
+   * booking total and the invoice, with no platform fee on it.
+   */
+  async completeBooking(bookingId: string, merchantId: string, dto: CompleteBookingDto = {}) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       include: { renter: true, vehicle: true },
@@ -492,18 +619,46 @@ export class BookingsService {
       throw new BadRequestException('Only accepted bookings can be completed');
     }
 
+    const now = new Date();
+    const returnedAt = dto.returnedAt ? new Date(dto.returnedAt) : now;
+    // A minute of slack for clocks a little ahead.
+    if (returnedAt.getTime() > now.getTime() + 60 * 1000) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_RETURN_IN_FUTURE);
+    }
+    if (returnedAt < booking.startDate) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_RETURN_BEFORE_START);
+    }
+
+    const late = lateReturnCharge(this.lateRates(booking), booking.endDate, returnedAt);
+    const money =
+      late.lateCharge > 0
+        ? await this.pricingService.repriceColumns(
+            booking,
+            Number(booking.totalPrice) + late.lateCharge,
+            // Fee only on what was paid online (walk-ins carry no fee rate).
+            Number(booking.totalPrice),
+          )
+        : {};
+
     const updated = await this.transitionStatus(
       bookingId,
       [BookingStatus.ACCEPTED],
       {
         status: BookingStatus.COMPLETED,
-        completedAt: new Date(),
+        completedAt: now,
+        returnedAt,
+        lateMinutes: late.lateMinutes,
+        lateCharge: late.lateCharge,
+        ...money,
       },
       {
         vehicle: true,
         renter: { select: BOOKING_RENTER_FIELDS },
+        extensions: LATEST_EXTENSION,
       },
     );
+    await this.closeOpenExtensions(bookingId);
+    if (late.lateCharge > 0) await this.refreshInvoiceSafely(bookingId);
 
     // Skip renter email for offline bookings (merchant handles communication in-person)
     if (booking.source === BookingSource.ONLINE && booking.renter) {
@@ -515,7 +670,200 @@ export class BookingsService {
       );
     }
 
-    return updated;
+    return this.withBreakup(presentBooking(updated));
+  }
+
+  /** Late charges use the booking's own day/hour price where it has one, else the vehicle's. */
+  private lateRates(booking: {
+    bookingMode: BookingMode | null;
+    unitPrice: unknown;
+    vehicle: { pricePerDay: unknown; pricePerHour: unknown };
+  }) {
+    const unit = booking.unitPrice !== null && booking.unitPrice !== undefined ? Number(booking.unitPrice) : null;
+    return {
+      pricePerDay:
+        booking.bookingMode === BookingMode.DAILY && unit !== null ? unit : Number(booking.vehicle.pricePerDay),
+      pricePerHour:
+        booking.bookingMode === BookingMode.HOURLY && unit !== null ? unit : Number(booking.vehicle.pricePerHour ?? 0),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Extensions: the renter asks to return later, the merchant decides, the
+  // renter pays the difference online (PaymentsService), then the due moves.
+  // ---------------------------------------------------------------------------
+
+  async requestExtension(bookingId: string, renterId: string, dto: CreateExtensionDto) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { vehicle: true },
+    });
+    if (!booking) throw new NotFoundException(ERROR_MESSAGES.BOOKING_NOT_FOUND);
+    if (booking.renterId !== renterId) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
+    }
+    if (booking.status !== BookingStatus.ACCEPTED || booking.source !== BookingSource.ONLINE) {
+      throw new BadRequestException(ERROR_MESSAGES.EXTENSION_NOT_ALLOWED);
+    }
+    if (!booking.bookingMode) {
+      throw new BadRequestException(ERROR_MESSAGES.EXTENSION_OLD_BOOKING);
+    }
+    if (booking.endDate <= new Date()) {
+      throw new BadRequestException(ERROR_MESSAGES.EXTENSION_TOO_LATE);
+    }
+
+    const plan = this.extensionPlan(booking, dto);
+
+    return this.withVehicleLock(booking.vehicleId, async (tx) => {
+      const open = await tx.bookingExtension.count({
+        where: {
+          bookingId,
+          status: { in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT] },
+        },
+      });
+      if (open > 0) throw new ConflictException(ERROR_MESSAGES.EXTENSION_ALREADY_OPEN);
+
+      const clash = await this.findOverlappingBooking(
+        booking.vehicleId,
+        booking.endDate,
+        plan.newEndDate,
+        tx,
+        bookingId,
+      );
+      if (clash) throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_FREE);
+
+      const ext = await tx.bookingExtension.create({
+        data: {
+          bookingId,
+          previousEndDate: booking.endDate,
+          newEndDate: plan.newEndDate,
+          newDays: plan.newDays,
+          newHours: plan.newHours,
+          extraAmount: plan.extraAmount,
+        },
+      });
+      return presentExtension(ext);
+    });
+  }
+
+  /** The new return time and what the extra time costs, at the booking's own price. */
+  private extensionPlan(
+    booking: {
+      bookingMode: BookingMode | null;
+      startDate: Date;
+      endDate: Date;
+      chargedDays: number | null;
+      chargedHours: number | null;
+      unitPrice: unknown;
+      vehicle: { pricePerDay: unknown; pricePerHour: unknown };
+    },
+    dto: CreateExtensionDto,
+  ) {
+    const mode = booking.bookingMode as BookingMode;
+    const unit =
+      booking.unitPrice !== null && booking.unitPrice !== undefined
+        ? Number(booking.unitPrice)
+        : Number(mode === BookingMode.HOURLY ? booking.vehicle.pricePerHour : booking.vehicle.pricePerDay);
+    const rates =
+      mode === BookingMode.HOURLY ? { pricePerDay: 0, pricePerHour: unit } : { pricePerDay: unit, pricePerHour: 0 };
+    const charge = this.chargeFor(rates, {
+      mode,
+      start: booking.startDate,
+      end: new Date(dto.newEndDate),
+      hours: dto.hours,
+    });
+    const before = mode === BookingMode.HOURLY ? (booking.chargedHours ?? 0) : (booking.chargedDays ?? 0);
+    const after = mode === BookingMode.HOURLY ? charge.hours : charge.days;
+    if (after <= before || charge.endDate <= booking.endDate) {
+      throw new BadRequestException(ERROR_MESSAGES.EXTENSION_NOT_LATER);
+    }
+    return {
+      newEndDate: charge.endDate,
+      newDays: mode === BookingMode.DAILY ? after : null,
+      newHours: mode === BookingMode.HOURLY ? after : null,
+      extraAmount: Math.round((after - before) * unit * 100) / 100,
+    };
+  }
+
+  /** Merchant accepts: the renter then has the payment window to pay the difference. */
+  async acceptExtension(bookingId: string, extensionId: string, merchantId: string) {
+    const ext = await this.getExtensionForMerchant(bookingId, extensionId, merchantId);
+    if (ext.status !== BookingExtensionStatus.PENDING_MERCHANT) {
+      throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_PENDING);
+    }
+    const now = new Date();
+    if (ext.booking.status !== BookingStatus.ACCEPTED || ext.booking.endDate <= now) {
+      throw new BadRequestException(ERROR_MESSAGES.EXTENSION_TOO_LATE);
+    }
+    const updated = await this.withVehicleLock(ext.booking.vehicleId, async (tx) => {
+      const clash = await this.findOverlappingBooking(
+        ext.booking.vehicleId,
+        ext.booking.endDate,
+        ext.newEndDate,
+        tx,
+        bookingId,
+      );
+      if (clash) throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_FREE);
+      const result = await tx.bookingExtension.updateMany({
+        where: { id: extensionId, status: BookingExtensionStatus.PENDING_MERCHANT },
+        data: {
+          status: BookingExtensionStatus.AWAITING_PAYMENT,
+          decidedAt: now,
+          paymentDueAt: new Date(now.getTime() + paymentWindowMinutes() * 60 * 1000),
+        },
+      });
+      if (result.count === 0) throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_PENDING);
+      return tx.bookingExtension.findUnique({ where: { id: extensionId } });
+    });
+    return presentExtension(updated);
+  }
+
+  async declineExtension(bookingId: string, extensionId: string, merchantId: string, reason?: string) {
+    const ext = await this.getExtensionForMerchant(bookingId, extensionId, merchantId);
+    const result = await this.prisma.bookingExtension.updateMany({
+      where: { id: extensionId, status: BookingExtensionStatus.PENDING_MERCHANT },
+      data: {
+        status: BookingExtensionStatus.DECLINED,
+        decidedAt: new Date(),
+        declineReason: reason?.trim() || null,
+      },
+    });
+    if (result.count === 0) throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_PENDING);
+    return presentExtension(await this.prisma.bookingExtension.findUnique({ where: { id: ext.id } }));
+  }
+
+  private async getExtensionForMerchant(bookingId: string, extensionId: string, merchantId: string) {
+    const ext = await this.prisma.bookingExtension.findUnique({
+      where: { id: extensionId },
+      include: { booking: true },
+    });
+    if (!ext || ext.bookingId !== bookingId) {
+      throw new NotFoundException(ERROR_MESSAGES.EXTENSION_NOT_FOUND);
+    }
+    if (ext.booking.merchantId !== merchantId) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_MANAGE_UNAUTHORIZED);
+    }
+    return ext;
+  }
+
+  /** A booking that ends or is cancelled closes any open extension request. */
+  private async closeOpenExtensions(bookingId: string) {
+    await this.prisma.bookingExtension.updateMany({
+      where: {
+        bookingId,
+        status: { in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT] },
+      },
+      data: { status: BookingExtensionStatus.EXPIRED },
+    });
+    await this.paymentsService.cancelOpenOrders(bookingId);
+  }
+
+  private async refreshInvoiceSafely(bookingId: string) {
+    try {
+      await this.invoicesService.refreshForBooking(bookingId);
+    } catch {
+      // The invoice can be refreshed again later; the return itself stands.
+    }
   }
 
   async cancelBooking(bookingId: string, renterId: string) {
@@ -574,6 +922,7 @@ export class BookingsService {
     const paidWhenCancelled = updated.paymentStatus === BookingPaymentStatus.PAID;
     await this.paymentsService.cancelOpenOrders(bookingId);
     // No-op when nothing succeeded; refunds a payment that slipped in.
+    await this.closeOpenExtensions(bookingId);
     await this.paymentsService.refundBooking(bookingId, 'Cancelled by renter');
 
     if (isUnpaid && !paidWhenCancelled) {
@@ -651,6 +1000,7 @@ export class BookingsService {
     );
 
     await this.paymentsService.cancelOpenOrders(bookingId);
+    await this.closeOpenExtensions(bookingId);
     await this.paymentsService.refundBooking(bookingId, 'Cancelled by merchant');
 
     if (booking.renter) {
@@ -703,11 +1053,18 @@ export class BookingsService {
     }
 
     const startDate = new Date(dto.startDate);
-    const endDate = new Date(dto.endDate);
+    const requestedEnd = new Date(dto.endDate);
 
-    if (endDate <= startDate) {
+    if (!dto.bookingMode && requestedEnd <= startDate) {
       throw new BadRequestException(ERROR_MESSAGES.BOOKING_DATE_RANGE_INVALID);
     }
+    const charge = this.chargeFor(vehicle, {
+      mode: dto.bookingMode,
+      start: startDate,
+      end: requestedEnd,
+      hours: dto.hours,
+    });
+    const endDate = charge.endDate;
 
     // For ACCEPTED offline bookings, reject past start dates (allow today).
     // Back-dated creations (createAsCompleted=true) may have past dates.
@@ -719,9 +1076,8 @@ export class BookingsService {
       }
     }
 
-    // Compute default price; allow merchant override for walk-in discounts
-    const days = this.rentalDays(startDate, endDate);
-    const computedPrice = Number(vehicle.pricePerDay) * days;
+    // Computed price; the merchant may override it for walk-in discounts.
+    const computedPrice = charge.total;
     const totalPrice = dto.totalPrice !== undefined ? dto.totalPrice : computedPrice;
     // Walk-ins are found and paid off-platform, so no platform fee is taken.
     const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: false });
@@ -770,6 +1126,10 @@ export class BookingsService {
           endDate,
           totalPrice,
           ...pricing.columns,
+          bookingMode: charge.mode,
+          chargedDays: charge.days,
+          chargedHours: charge.hours,
+          unitPrice: charge.unitPrice,
           status,
           acceptedAt: now,
           completedAt: createAsCompleted ? now : null,
@@ -895,15 +1255,18 @@ export class BookingsService {
    * so both channels block each other on overlapping dates. Considers
    * PENDING + ACCEPTED bookings (i.e. anything actively holding the vehicle).
    */
-  private findOverlappingBooking(
+  private async findOverlappingBooking(
     vehicleId: string,
     startDate: Date,
     endDate: Date,
     client: TxClient | PrismaService = this.prisma,
+    excludeBookingId?: string,
   ) {
-    return client.booking.findFirst({
+    const now = new Date();
+    const booking = await client.booking.findFirst({
       where: {
         vehicleId,
+        ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
         status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
         startDate: { lt: endDate },
         endDate: { gt: startDate },
@@ -912,12 +1275,29 @@ export class BookingsService {
         OR: [
           { paymentStatus: null },
           { paymentStatus: { not: BookingPaymentStatus.UNPAID } },
-          { paymentDueAt: { gt: new Date() } },
+          { paymentDueAt: { gt: now } },
         ],
       },
       // Callers only need to know whether one exists.
       select: { id: true },
     });
+    if (booking) return booking;
+    // An accepted extension holds its extra time while the renter pays.
+    const extension = await client.bookingExtension.findFirst({
+      where: {
+        status: BookingExtensionStatus.AWAITING_PAYMENT,
+        paymentDueAt: { gt: now },
+        previousEndDate: { lt: endDate },
+        newEndDate: { gt: startDate },
+        booking: {
+          vehicleId,
+          status: BookingStatus.ACCEPTED,
+          ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
+        },
+      },
+      select: { bookingId: true },
+    });
+    return extension ? { id: extension.bookingId } : null;
   }
 
   /**

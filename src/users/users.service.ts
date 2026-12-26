@@ -18,6 +18,7 @@ import { FileType } from '../uploads/dto/uploads.dto';
 import { MessagingService } from '../messaging/messaging.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { ERROR_MESSAGES, USER_PROFILE_FIELDS, RENTER_FIELDS } from '../common';
+import { gstinMatchesState } from '../common/constants/indian-states';
 
 @Injectable()
 export class UsersService {
@@ -98,6 +99,7 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
+    await this.checkGstinMatchesState(userId, dto);
     try {
       const user = await this.prisma.user.update({
         where: { id: userId },
@@ -112,6 +114,23 @@ export class UsersService {
         throw new ConflictException('Email is already in use');
       }
       throw error;
+    }
+  }
+
+  /** A GSTIN starts with its state's code (27 = Maharashtra), so it must match the business's state. */
+  private async checkGstinMatchesState(userId: string, dto: UpdateProfileDto) {
+    if (dto.gstNumber === undefined && dto.state === undefined) return;
+    const current =
+      dto.gstNumber !== undefined && dto.state !== undefined
+        ? null
+        : await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { gstNumber: true, state: true },
+          });
+    const gstNumber = dto.gstNumber ?? current?.gstNumber;
+    const state = dto.state ?? current?.state;
+    if (!gstinMatchesState(gstNumber, state)) {
+      throw new BadRequestException(ERROR_MESSAGES.GSTIN_STATE_MISMATCH);
     }
   }
 

@@ -129,3 +129,22 @@ export const KYCStatus = {
 } as const
 
 export type KYCStatus = (typeof KYCStatus)[keyof typeof KYCStatus]
+
+
+export const BookingMode = {
+  DAILY: 'DAILY',
+  HOURLY: 'HOURLY'
+} as const
+
+export type BookingMode = (typeof BookingMode)[keyof typeof BookingMode]
+
+
+export const BookingExtensionStatus = {
+  PENDING_MERCHANT: 'PENDING_MERCHANT',
+  AWAITING_PAYMENT: 'AWAITING_PAYMENT',
+  PAID: 'PAID',
+  DECLINED: 'DECLINED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type BookingExtensionStatus = (typeof BookingExtensionStatus)[keyof typeof BookingExtensionStatus]

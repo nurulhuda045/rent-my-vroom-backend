@@ -43,6 +43,40 @@ export class BookingExpiryService {
   async processExpiredBookings(): Promise<void> {
     await this.expireUnpaidBookings();
     await this.expireUnansweredBookings();
+    await this.expireStaleExtensions();
+  }
+
+  /**
+   * Extensions the renter didn't pay for in time, and requests still waiting
+   * on the merchant when the trip's return time came, lapse. The booking
+   * itself is unchanged.
+   */
+  private async expireStaleExtensions(): Promise<void> {
+    const now = new Date();
+    try {
+      const unpaid = await this.prisma.bookingExtension.findMany({
+        where: { status: 'AWAITING_PAYMENT', paymentDueAt: { lt: now } },
+        select: { id: true },
+      });
+      for (const { id } of unpaid) {
+        const result = await this.prisma.bookingExtension.updateMany({
+          where: { id, status: 'AWAITING_PAYMENT' },
+          data: { status: 'EXPIRED' },
+        });
+        if (result.count === 1) {
+          await this.prisma.payment.updateMany({
+            where: { extensionId: id, status: 'CREATED' },
+            data: { status: 'CANCELLED' },
+          });
+        }
+      }
+      await this.prisma.bookingExtension.updateMany({
+        where: { status: 'PENDING_MERCHANT', booking: { endDate: { lt: now } } },
+        data: { status: 'EXPIRED' },
+      });
+    } catch (error) {
+      this.logger.error('Failed to expire stale extension requests', error);
+    }
   }
 
   private async expireUnpaidBookings(): Promise<void> {

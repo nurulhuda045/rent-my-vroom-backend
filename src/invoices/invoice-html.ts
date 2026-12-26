@@ -32,6 +32,21 @@ export function renderInvoiceHtml(inv: {
     )
     .join('');
 
+  const rentalLine = `${text(d.description)}: ${text(d.vehicle)}<br><span class="muted">${text(date(d.startDate))} to ${text(date(d.endDate))} · ${text(d.duration || `${d.days} day(s)`)}</span>`;
+  const extras: { label: string; amount: number }[] = [
+    ...(Array.isArray(d.extensions) ? d.extensions : []),
+    ...(d.lateReturn ? [d.lateReturn] : []),
+  ];
+  // With extras, each line shows its tax-inclusive amount, then the taxable value.
+  const rentalRows =
+    extras.length === 0
+      ? `<tr><td>${rentalLine}</td><td class="r">${money(inv.baseAmount)}</td></tr>`
+      : [
+          `<tr><td>${rentalLine}</td><td class="r">${money(inv.totalAmount - extras.reduce((sum, e) => sum + Number(e.amount), 0))}</td></tr>`,
+          ...extras.map((e) => `<tr><td>${text(e.label)}</td><td class="r">${money(e.amount)}</td></tr>`),
+          `<tr><td class="muted">Taxable value</td><td class="r">${money(inv.baseAmount)}</td></tr>`,
+        ].join('');
+
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Invoice ${text(inv.number)}</title>
@@ -51,10 +66,10 @@ ${inv.status === 'CANCELLED' ? '<p class="stamp">CANCELLED — this booking was 
 </div>
 <table>
 <tr><th>Description</th><th class="r">Amount</th></tr>
-<tr><td>${text(d.description)}: ${text(d.vehicle)}<br><span class="muted">${text(date(d.startDate))} to ${text(date(d.endDate))} · ${text(d.days)} day(s)</span></td><td class="r">${money(inv.baseAmount)}</td></tr>
+${rentalRows}
 ${taxRows}
 <tr class="total"><td>Total (taxes included)</td><td class="r">${money(inv.totalAmount)}</td></tr>
 </table>
-<p class="muted">Paid online${d.paymentRef ? ` · ref ${text(d.paymentRef)}` : ''}. Issued via Routrip on behalf of the merchant.</p>
+<p class="muted">Paid online${d.paymentRef ? ` · ref ${text(d.paymentRef)}` : ''}${d.lateReturn ? '; late return paid at the counter' : ''}. Issued via Routrip on behalf of the merchant.</p>
 </body></html>`;
 }

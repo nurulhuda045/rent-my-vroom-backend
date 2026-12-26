@@ -68,17 +68,24 @@ Reviews: `GET /reviews/merchant/:merchantId`.
 ## Prices, taxes and fees
 
 Listed prices are **tax-inclusive**: the renter pays exactly the merchant's
-price (`pricePerDay` × days, a part day counts as a day). It is shown split
+price. A booking is either **by the day** or **by the hour**, never mixed
+(`bookingMode`: `DAILY` or `HOURLY`; no mode = `DAILY`):
+- `DAILY`: calendar days from the pick-up date to the return date, both counted
+  (India time), at `pricePerDay`; due back by 11:59 PM on the last day. Pick up
+  Sat 10 AM, return by Mon 11:59 PM = 3 days.
+- `HOURLY`: 1 to 23 whole hours (`hours`) at `pricePerHour`, only for vehicles
+  with an hourly price; due back at pick-up + hours.
+The server recomputes `endDate` (the return due time) from these. The total is shown split
 into base charge + taxes. The platform's 15% service fee is taken from the
 merchant's side, calculated on the full amount the renter pays (₹500 booking →
 ₹75 fee, ₹425 to the merchant), and never added for the renter.
 
-Quote before booking: `GET /bookings/quote?vehicleId=&startDate=&endDate=` →
+Quote before booking: `GET /bookings/quote?vehicleId=&startDate=&endDate=&bookingMode=&hours=` →
 
 ```json
 {
   "vehicleId": "…", "startDate": "…", "endDate": "…",
-  "days": 1, "pricePerDay": 500, "available": true,
+  "bookingMode": "DAILY", "days": 1, "hours": 0, "pricePerDay": 500, "pricePerHour": 80, "available": true,
   "priceBreakup": {
     "currency": "INR", "total": 500, "baseAmount": 423.73,
     "taxRatePercent": 18, "taxAmount": 76.27,
@@ -155,7 +162,7 @@ merchant's GSTIN if set), numbered `RTP/<financial year>/<6 digits>`, e.g.
   `{ id, number, status: ISSUED|CANCELLED, bookingId, issuedAt, cancelledAt,
   currency, seller: { name, businessName, gstNumber, address, phone, email },
   buyer: { name, phone, email }, details: { description, vehicle, startDate,
-  endDate, days, paymentRef, paymentProvider }, baseAmount, taxRatePercent,
+  endDate, days, hours, duration, paymentRef, paymentProvider }, baseAmount, taxRatePercent,
   taxes: [{ name, ratePercent, amount }], taxAmount, totalAmount }`
 - `GET /invoices/bookings/:bookingId/html` → printable page (open in a web
   view with the auth header, or print/share as PDF).
@@ -186,3 +193,27 @@ Implement `PaymentGateway` (`src/payments/gateways/payment-gateway.interface.ts`
 `payment-gateway.provider.ts` and set `PAYMENT_PROVIDER`. Production refuses
 to start on the mock gateway unless `PAYMENT_ALLOW_MOCK=true`. A gateway
 webhook (for payments that complete after the app is closed) is not built yet.
+
+## Late return and extensions
+
+- Bookings carry `bookingMode`, `chargedDays`, `chargedHours`, `hours`
+  (hourly), `unitPrice`, `returnDueAt` (= `endDate`), `returnedAt`,
+  `lateMinutes`, `lateCharge` and `extension` (the latest request:
+  `{ id, status, newEndDate, days, hours, extraAmount, paymentDueAt,
+  declineReason, createdAt, decidedAt, paidAt }`, status `PENDING_MERCHANT`,
+  `AWAITING_PAYMENT`, `PAID`, `DECLINED` or `EXPIRED`).
+- **Late return**: when the merchant marks the booking returned
+  (`PATCH /bookings/:id/complete { returnedAt? }`), 30 minutes of grace,
+  then each started hour at the hourly price with each 24 hours capped at
+  the day price (no hourly price: each started day at the day price). Paid at
+  the counter; added to `totalPrice` and the invoice (`lateReturn`), with no
+  platform fee on it. Merchants can preview it:
+  `GET /bookings/:id/return-quote?returnedAt=`.
+- **Extension**: `POST /bookings/:id/extensions { newEndDate, hours? }`
+  (renter; confirmed online booking, before the return time, one open
+  request, vehicle free). The merchant accepts or declines
+  (`PATCH /bookings/:id/extensions/:extensionId/accept|decline { reason? }`).
+  On accept the renter pays the difference within the payment window:
+  `POST /payments/bookings/:bookingId/order { extensionId }` then
+  `POST /payments/:paymentId/verify`. Once paid the return time moves and the
+  invoice gets an `extensions` line. Unpaid or unanswered requests expire.
