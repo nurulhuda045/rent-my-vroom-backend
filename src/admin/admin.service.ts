@@ -1,9 +1,15 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { KYCService } from '../kyc/kyc.service';
 import { MessagingService } from '../messaging/messaging.service';
+import { UploadsService } from '../uploads/uploads.service';
 import { ERROR_MESSAGES } from '../common';
 import {
   AdminBookingsQueryDto,
@@ -76,6 +82,7 @@ export class AdminService {
     private usersService: UsersService,
     private kycService: KYCService,
     private messagingService: MessagingService,
+    private uploads: UploadsService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -259,7 +266,10 @@ export class AdminService {
   async getDashboardActivity(query: AdminDashboardActivityQueryDto) {
     const limit = query.limit ?? 12;
 
-    const [recentBookings, pendingKyc, pendingLicenses] = await Promise.all([
+    // Licence approval now happens through KYC review, so there are no
+    // separate licence items (every new renter used to show as one and push
+    // bookings out of the list).
+    const [recentBookings, pendingKyc] = await Promise.all([
       this.prisma.booking.findMany({
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -275,19 +285,6 @@ export class AdminService {
         orderBy: { createdAt: 'desc' },
         include: {
           user: { select: { id: true, firstName: true, lastName: true, phone: true } },
-        },
-      }),
-      this.prisma.user.findMany({
-        where: { role: Role.RENTER, licenseStatus: LicenseStatus.PENDING },
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          phone: true,
-          licenseStatus: true,
-          createdAt: true,
         },
       }),
     ]);
@@ -310,15 +307,6 @@ export class AdminService {
         description: kyc.user.phone,
         entityId: kyc.id,
         entityType: 'kyc',
-      })),
-      ...pendingLicenses.map((user) => ({
-        id: `license-${user.id}`,
-        type: 'license',
-        timestamp: user.createdAt,
-        title: `License approval pending for ${this.formatName(user.firstName, user.lastName)}`,
-        description: user.phone,
-        entityId: user.id,
-        entityType: 'license',
       })),
     ]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
@@ -369,7 +357,7 @@ export class AdminService {
   }
 
   async getUserById(id: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id },
       include: {
         kyc: true,
@@ -389,6 +377,8 @@ export class AdminService {
         },
       },
     });
+    if (user?.kyc) user.kyc = await this.uploads.withSignedKycImages(user.kyc);
+    return user;
   }
 
   async getLicenses(query: AdminLicensesQueryDto) {
@@ -459,16 +449,20 @@ export class AdminService {
       },
     });
 
-    return this.paginatedResponse(items, total, query);
+    const signed = await Promise.all(
+      (items as any[]).map((kyc) => this.uploads.withSignedKycImages(kyc)),
+    );
+    return this.paginatedResponse(signed, total, query);
   }
 
   async getKycById(id: string) {
-    return this.prisma.kYC.findUnique({
+    const kyc = await this.prisma.kYC.findUnique({
       where: { id },
       include: {
         user: { select: ADMIN_PERSON_FIELDS },
       },
     });
+    return kyc ? this.uploads.withSignedKycImages(kyc) : kyc;
   }
 
   async approveKyc(id: string) {
@@ -826,17 +820,24 @@ export class AdminService {
     const sortOrder = (query.sortOrder ?? 'desc') as SortOrder;
     const orderBy = { [sortBy]: sortOrder };
 
-    const [items, total] = await Promise.all([
-      model.findMany({
-        ...args,
-        orderBy,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      model.count({ where: (args as any).where }),
-    ]);
-
-    return [items, total] as const;
+    try {
+      const [items, total] = await Promise.all([
+        model.findMany({
+          ...args,
+          orderBy,
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        model.count({ where: (args as any).where }),
+      ]);
+      return [items, total] as const;
+    } catch (error) {
+      // An unknown sortBy field is the caller's mistake, not a server error.
+      if (error instanceof Prisma.PrismaClientValidationError) {
+        throw new BadRequestException(`Can't sort by "${sortBy}"`);
+      }
+      throw error;
+    }
   }
 
   private paginatedResponse(items: unknown[], total: number, query: AdminListQueryDto) {
@@ -864,7 +865,10 @@ export class AdminService {
         headers
           .map((header) => {
             const value = row[header];
-            const cell = value == null ? '' : String(value);
+            let cell = value == null ? '' : String(value);
+            // Spreadsheet apps run a cell starting with = + - @ (or a tab or
+            // carriage return before one) as a formula, even inside quotes.
+            if (/^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`;
             return `"${cell.replace(/"/g, '""')}"`;
           })
           .join(','),

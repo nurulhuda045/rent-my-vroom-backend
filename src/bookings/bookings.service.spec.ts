@@ -7,6 +7,7 @@ import {
 import { BookingsService } from './bookings.service';
 import {
   BookingPaymentStatus,
+  BookingSource,
   BookingStatus,
   KYCStatus,
   LicenseStatus,
@@ -23,6 +24,7 @@ const makeService = () => {
     message: { count: jest.fn().mockResolvedValue(0) },
     booking: {
       create: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn(),
       update: jest.fn(),
@@ -221,6 +223,7 @@ describe('BookingsService.cancelBooking', () => {
     prisma.booking.findUnique.mockResolvedValue({
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.COMPLETED,
       startDate: new Date('2030-06-01T10:00:00Z'),
     });
@@ -240,6 +243,7 @@ describe('BookingsService.cancelBooking', () => {
     prisma.booking.findUnique.mockResolvedValue({
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.PENDING,
       startDate: twoHoursFromNow,
     });
@@ -259,6 +263,7 @@ describe('BookingsService.cancelBooking', () => {
     const bookingData = {
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.PENDING,
       startDate: tenHoursFromNow,
       renter: { email: 'renter@test.com', firstName: 'John' },
@@ -290,6 +295,7 @@ describe('BookingsService.cancelBooking', () => {
     const booking = {
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.PENDING,
       paymentStatus: BookingPaymentStatus.UNPAID,
       startDate: new Date(Date.now() + 60 * 60 * 1000), // 1h away, inside a 4h window
@@ -310,6 +316,7 @@ describe('BookingsService.cancelBooking', () => {
     const stale = {
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.PENDING,
       paymentStatus: BookingPaymentStatus.UNPAID,
       startDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
@@ -334,6 +341,7 @@ describe('BookingsService.cancelBooking', () => {
     const booking = {
       id: bookingId,
       renterId,
+      source: BookingSource.ONLINE,
       status: BookingStatus.ACCEPTED,
       paymentStatus: BookingPaymentStatus.PAID,
       startDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
@@ -344,6 +352,23 @@ describe('BookingsService.cancelBooking', () => {
     await service.cancelBooking(bookingId, renterId);
 
     expect(paymentsService.refundBooking).toHaveBeenCalledWith(bookingId, 'Cancelled by renter');
+  });
+
+  it("doesn't let a renter cancel a merchant's walk-in booking linked to their phone", async () => {
+    const { service, prisma } = makeService();
+    const bookingId = randomUUID();
+    const renterId = randomUUID();
+    prisma.booking.findUnique.mockResolvedValue({
+      id: bookingId,
+      renterId,
+      source: BookingSource.OFFLINE,
+      status: BookingStatus.ACCEPTED,
+      startDate: new Date('2030-06-01T10:00:00Z'),
+    });
+    await expect(service.cancelBooking(bookingId, renterId)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.booking.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -367,7 +392,12 @@ describe('BookingsService online payment + concurrency', () => {
     expect(data.responseDeadline).toBeUndefined();
     // By the day: pick-up day to return day, both counted = 3 days at 100.
     expect(data.totalPrice).toBe(300);
-    expect(data).toMatchObject({ bookingMode: 'DAILY', chargedDays: 3, chargedHours: 0, unitPrice: 100 });
+    expect(data).toMatchObject({
+      bookingMode: 'DAILY',
+      chargedDays: 3,
+      chargedHours: 0,
+      unitPrice: 100,
+    });
     expect(messagingService.notifyNewBookingMerchant).not.toHaveBeenCalled();
   });
 

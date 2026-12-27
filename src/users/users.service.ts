@@ -11,6 +11,7 @@ import {
   BookingPaymentStatus,
   BookingStatus,
   DeletionRequestStatus,
+  KYCStatus,
   LicenseStatus,
   Role,
 } from '../generated/prisma/client';
@@ -60,9 +61,15 @@ export class UsersService {
     if (dto.status === LicenseStatus.APPROVED) {
       const kyc = await this.prisma.kYC.findUnique({
         where: { userId },
-        select: { licenseExpiryDate: true },
+        select: { licenseExpiryDate: true, status: true },
       });
-      if (kyc && kyc.licenseExpiryDate <= new Date()) {
+      // A licence is approved only through a reviewed KYC submission; this
+      // older route can't approve a renter who never sent one (bookings
+      // check only licenseStatus).
+      if (!kyc || kyc.status !== KYCStatus.APPROVED) {
+        throw new BadRequestException(ERROR_MESSAGES.LICENSE_APPROVAL_NEEDS_KYC);
+      }
+      if (kyc.licenseExpiryDate <= new Date()) {
         throw new BadRequestException(ERROR_MESSAGES.KYC_LICENCE_EXPIRED);
       }
     }

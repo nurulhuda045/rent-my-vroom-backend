@@ -17,6 +17,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { BookingMode, BookingSource, PaymentMethod } from '../../generated/prisma/client';
 
+/** Largest rupee amount the money columns (Decimal(10,2)) can hold, rounded down. */
+export const MAX_RUPEE_AMOUNT = 9_999_999;
+
 /** By the day or by the hour, and the hours for an hourly booking. */
 class BookingModeFields {
   @ApiProperty({
@@ -30,7 +33,12 @@ class BookingModeFields {
   @IsEnum(BookingMode)
   bookingMode?: BookingMode;
 
-  @ApiProperty({ required: false, minimum: 1, maximum: 23, description: 'HOURLY only: whole hours' })
+  @ApiProperty({
+    required: false,
+    minimum: 1,
+    maximum: 23,
+    description: 'HOURLY only: whole hours',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -77,6 +85,7 @@ export class UpdateBookingStatusDto {
   @ApiProperty({ example: 'Approved for rental', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   merchantNotes?: string;
 }
 
@@ -107,6 +116,8 @@ export class CreateOfflineBookingDto extends BookingModeFields {
 
   @ApiProperty({ example: 'Rahul Sharma' })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
   offlineCustomerName: string;
 
   @ApiProperty({ example: '+919876543210' })
@@ -121,6 +132,7 @@ export class CreateOfflineBookingDto extends BookingModeFields {
   @ApiProperty({ example: 'Walked in on Saturday evening', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   offlineCustomerNotes?: string;
 
   @ApiProperty({
@@ -129,8 +141,9 @@ export class CreateOfflineBookingDto extends BookingModeFields {
     description: 'Override the computed totalPrice (e.g. walk-in discount).',
   })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_RUPEE_AMOUNT)
   totalPrice?: number;
 
   @ApiProperty({ enum: PaymentMethod, required: false })
@@ -144,13 +157,15 @@ export class CreateOfflineBookingDto extends BookingModeFields {
     description: 'Amount collected by the merchant at booking time.',
   })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_RUPEE_AMOUNT)
   amountCollected?: number;
 
   @ApiProperty({ example: 'Paid via Paytm UPI', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   paymentNote?: string;
 
   @ApiProperty({
@@ -166,6 +181,7 @@ export class CreateOfflineBookingDto extends BookingModeFields {
   @ApiProperty({ example: 'Customer paid full amount in cash', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   merchantNotes?: string;
 }
 
@@ -175,13 +191,15 @@ export class UpdateOfflinePaymentDto {
   paymentMethod: PaymentMethod;
 
   @ApiProperty({ example: 2500 })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_RUPEE_AMOUNT)
   amountCollected: number;
 
   @ApiProperty({ example: 'Paid via UPI ref #1234', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   paymentNote?: string;
 }
 
@@ -200,7 +218,8 @@ export class CompleteBookingDto {
   @ApiProperty({
     required: false,
     example: '2027-01-12T19:10:00.000Z',
-    description: 'When the vehicle actually came back (defaults to now). Past the return due time plus 30 minutes, a late charge is added, paid at the counter.',
+    description:
+      'When the vehicle actually came back (defaults to now). Past the return due time plus 30 minutes, a late charge is added, paid at the counter.',
   })
   @IsOptional()
   @IsDateString()
@@ -217,12 +236,18 @@ export class ReturnQuoteQueryDto {
 export class CreateExtensionDto {
   @ApiProperty({
     example: '2027-01-14T18:29:00.000Z',
-    description: 'DAILY: any time on the new return day (due back 11:59 PM India time). HOURLY: pick-up + new total hours.',
+    description:
+      'DAILY: any time on the new return day (due back 11:59 PM India time). HOURLY: pick-up + new total hours.',
   })
   @IsDateString()
   newEndDate: string;
 
-  @ApiProperty({ required: false, minimum: 2, maximum: 23, description: 'HOURLY only: the new total hours' })
+  @ApiProperty({
+    required: false,
+    minimum: 2,
+    maximum: 23,
+    description: 'HOURLY only: the new total hours',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

@@ -1,8 +1,16 @@
-import { BadRequestException, Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { KYCStatus, RegistrationStep } from '../generated/prisma/client';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES, KYC_FIELDS, KYC_WITH_USER_FIELDS } from '../common';
 import { MessagingService } from '../messaging/messaging.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 @Injectable()
 export class KYCService {
@@ -11,6 +19,7 @@ export class KYCService {
   constructor(
     private prisma: PrismaService,
     private messaging: MessagingService,
+    private uploads: UploadsService,
   ) {}
 
   /**
@@ -26,7 +35,7 @@ export class KYCService {
       throw new HttpException(ERROR_MESSAGES.KYC_NOT_FOUND, HttpStatus.NOT_FOUND);
     }
 
-    return kyc;
+    return this.uploads.withSignedKycImages(kyc);
   }
 
   /**
@@ -43,7 +52,7 @@ export class KYCService {
       },
     });
 
-    return pendingKYCs;
+    return Promise.all(pendingKYCs.map((kyc) => this.uploads.withSignedKycImages(kyc)));
   }
 
   /**
@@ -56,17 +65,15 @@ export class KYCService {
       throw new BadRequestException(ERROR_MESSAGES.KYC_LICENCE_EXPIRED);
     }
 
-    // Update KYC status
-    const updatedKYC = await this.prisma.kYC.update({
-      where: { id: kycId },
-      data: {
-        status: KYCStatus.APPROVED,
-        verifiedAt: new Date(),
-      },
-    });
-
-    // Update user registration step
-    await this.updateUserKYCStatus(kyc.userId, RegistrationStep.KYC_APPROVED, 'APPROVED');
+    // Claim the decision and update the user in one transaction, so two
+    // admins deciding at once can't leave KYC rejected but the licence approved.
+    const updatedKYC = await this.decide(
+      kycId,
+      kyc.userId,
+      { status: KYCStatus.APPROVED, verifiedAt: new Date() },
+      RegistrationStep.KYC_APPROVED,
+      'APPROVED',
+    );
 
     this.logger.log(`KYC approved for user ${kyc.userId}`);
 
@@ -85,17 +92,14 @@ export class KYCService {
     const kyc = await this.findKYCById(kycId);
     this.verifyKYCPending(kyc.status);
 
-    // Update KYC status
-    const updatedKYC = await this.prisma.kYC.update({
-      where: { id: kycId },
-      data: {
-        status: KYCStatus.REJECTED,
-        rejectionReason: reason,
-      },
-    });
-
-    // Update user registration step back to PROFILE_COMPLETED
-    await this.updateUserKYCStatus(kyc.userId, RegistrationStep.PROFILE_COMPLETED, 'REJECTED');
+    // User goes back to PROFILE_COMPLETED so they can submit again.
+    const updatedKYC = await this.decide(
+      kycId,
+      kyc.userId,
+      { status: KYCStatus.REJECTED, rejectionReason: reason },
+      RegistrationStep.PROFILE_COMPLETED,
+      'REJECTED',
+    );
 
     this.logger.log(`KYC rejected for user ${kyc.userId}: ${reason}`);
 
@@ -142,18 +146,30 @@ export class KYCService {
   /**
    * Update user's KYC status and registration step
    */
-  private async updateUserKYCStatus(
+  private async decide(
+    kycId: string,
     userId: string,
+    data: { status: KYCStatus; verifiedAt?: Date; rejectionReason?: string },
     registrationStep: RegistrationStep,
-    licenseStatus: string,
+    licenseStatus: 'APPROVED' | 'REJECTED',
   ) {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        registrationStep,
-        licenseStatus: licenseStatus as any,
-        licenseApprovedAt: licenseStatus === 'APPROVED' ? new Date() : null,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.kYC.updateMany({
+        where: { id: kycId, status: KYCStatus.PENDING },
+        data,
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException(ERROR_MESSAGES.KYC_NOT_PENDING);
+      }
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          registrationStep,
+          licenseStatus: licenseStatus as any,
+          licenseApprovedAt: licenseStatus === 'APPROVED' ? new Date() : null,
+        },
+      });
+      return tx.kYC.findUnique({ where: { id: kycId } });
     });
   }
 }

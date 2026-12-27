@@ -23,7 +23,11 @@ export function financialYear(date: Date): string {
 /** "Make Model (PLATE)", or just "Make Model" for a low-speed EV with no plate. */
 /** "14 Jan 2027, 11:59 pm" in India time. */
 function istDateTime(date: Date): string {
-  return date.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+  return date.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 }
 
 function vehicleLabel(v: { make: string; model: string; licensePlate: string | null }): string {
@@ -79,52 +83,60 @@ export class InvoicesService {
           };
 
     const issuedAt = new Date();
-    const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`
-      SELECT nextval('invoice_number_seq') AS nextval
-    `;
     const prefix = (process.env.INVOICE_PREFIX || 'RTP').trim();
-    const number = `${prefix}/${financialYear(issuedAt)}/${String(nextval).padStart(6, '0')}`;
 
     try {
-      return await this.prisma.invoice.create({
-        data: {
-          number,
-          bookingId,
-          issuedAt,
-          currency: breakup.currency,
-          baseAmount: breakup.baseAmount,
-          taxAmount: breakup.taxAmount,
-          totalAmount: breakup.total,
-          taxRatePercent: breakup.taxRatePercent,
-          taxLines: breakup.taxes as unknown as Prisma.InputJsonValue,
-          seller: {
-            name: [m.firstName, m.lastName].filter(Boolean).join(' ') || null,
-            businessName: m.businessName ?? null,
-            gstNumber: m.gstNumber ?? null,
-            address: address || null,
-            phone: m.phone,
-            email: m.email ?? null,
+      // One issuer per booking at a time: without the lock, two requests that
+      // race (a verify retry while the first is still running) each take a
+      // number and the loser's is lost, leaving gaps in the invoice series.
+      return await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'invoice:' + bookingId}))`;
+        const already = await tx.invoice.findUnique({ where: { bookingId } });
+        if (already) return already;
+        const [{ nextval }] = await tx.$queryRaw<{ nextval: bigint }[]>`
+          SELECT nextval('invoice_number_seq') AS nextval
+        `;
+        const number = `${prefix}/${financialYear(issuedAt)}/${String(nextval).padStart(6, '0')}`;
+        return tx.invoice.create({
+          data: {
+            number,
+            bookingId,
+            issuedAt,
+            currency: breakup.currency,
+            baseAmount: breakup.baseAmount,
+            taxAmount: breakup.taxAmount,
+            totalAmount: breakup.total,
+            taxRatePercent: breakup.taxRatePercent,
+            taxLines: breakup.taxes as unknown as Prisma.InputJsonValue,
+            seller: {
+              name: [m.firstName, m.lastName].filter(Boolean).join(' ') || null,
+              businessName: m.businessName ?? null,
+              gstNumber: m.gstNumber ?? null,
+              address: address || null,
+              phone: m.phone,
+              email: m.email ?? null,
+            },
+            buyer: {
+              name:
+                [booking.renter?.firstName, booking.renter?.lastName].filter(Boolean).join(' ') ||
+                null,
+              phone: booking.renter?.phone ?? null,
+              email: booking.renter?.email ?? null,
+            },
+            details: {
+              description: 'Vehicle rental',
+              vehicle: vehicleLabel(booking.vehicle),
+              startDate: booking.startDate.toISOString(),
+              endDate: booking.endDate.toISOString(),
+              days: charged.days,
+              hours: charged.hours,
+              bookingMode: booking.bookingMode ?? null,
+              duration: rentalDurationLabel(charged),
+              paymentRef: booking.payments[0]?.providerPaymentId ?? null,
+              paymentProvider: booking.payments[0]?.provider ?? null,
+            },
           },
-          buyer: {
-            name:
-              [booking.renter?.firstName, booking.renter?.lastName].filter(Boolean).join(' ') ||
-              null,
-            phone: booking.renter?.phone ?? null,
-            email: booking.renter?.email ?? null,
-          },
-          details: {
-            description: 'Vehicle rental',
-            vehicle: vehicleLabel(booking.vehicle),
-            startDate: booking.startDate.toISOString(),
-            endDate: booking.endDate.toISOString(),
-            days: charged.days,
-            hours: charged.hours,
-            bookingMode: booking.bookingMode ?? null,
-            duration: rentalDurationLabel(charged),
-            paymentRef: booking.payments[0]?.providerPaymentId ?? null,
-            paymentProvider: booking.payments[0]?.provider ?? null,
-          },
-        },
+        });
       });
     } catch (error: any) {
       // Two requests raced to issue: the other one won.
@@ -160,7 +172,11 @@ export class InvoicesService {
     const lateCharge = Number(booking.lateCharge ?? 0);
     const lateReturn =
       lateCharge > 0
-        ? { label: 'Late return (paid at the counter)', amount: lateCharge, minutes: booking.lateMinutes ?? null }
+        ? {
+            label: 'Late return (paid at the counter)',
+            amount: lateCharge,
+            minutes: booking.lateMinutes ?? null,
+          }
         : null;
 
     await this.prisma.invoice.update({

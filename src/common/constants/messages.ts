@@ -23,6 +23,8 @@ export const ERROR_MESSAGES = {
   KYC_NOT_FOUND: 'KYC not found',
   KYC_ALREADY_SUBMITTED: 'KYC already submitted',
   KYC_NOT_PENDING: 'KYC is not pending',
+  LICENSE_APPROVAL_NEEDS_KYC:
+    "Approve the renter's KYC submission instead. A licence can only be approved after its KYC is approved.",
   KYC_LICENCE_EXPIRED:
     'This driving licence has expired, so it can’t be approved. Reject it and ask for a valid one.',
   KYC_ONLY_FOR_RENTERS: 'KYC is only for renters',
@@ -46,7 +48,8 @@ export const ERROR_MESSAGES = {
   BOOKING_RETURN_BEFORE_START: "The return time can't be before the pick-up time.",
   EXTENSION_NOT_FOUND: 'Extension request not found.',
   EXTENSION_NOT_ALLOWED: 'Only confirmed online bookings can be extended.',
-  EXTENSION_OLD_BOOKING: "This booking was made before trips could be extended, so it can't be extended here. Please contact the merchant.",
+  EXTENSION_OLD_BOOKING:
+    "This booking was made before trips could be extended, so it can't be extended here. Please contact the merchant.",
   EXTENSION_TOO_LATE: 'The return time has passed, so this trip can no longer be extended.',
   EXTENSION_ALREADY_OPEN: 'This booking already has an extension request waiting.',
   EXTENSION_NOT_FREE: "The vehicle isn't free for the extra time.",
@@ -107,6 +110,13 @@ export const ERROR_MESSAGES = {
     'You have bookings that are pending, accepted or waiting for a refund. Reject, complete or cancel them before deleting your account.',
   ACCOUNT_DELETE_ACTIVE_BOOKINGS:
     'You have a pending or upcoming booking. Cancel it or wait until it is completed before deleting your account.',
+  BOOKING_COMPLETED_IN_FUTURE: "A walk-in recorded as already completed can't start in the future.",
+  BOOKING_COLLECTED_OVER_TOTAL: "The amount collected can't be more than the booking total.",
+  BOOKING_TOO_MANY_UNPAID:
+    'You already have unpaid booking requests. Pay for one or cancel it before booking another vehicle.',
+  BOOKING_WALK_IN_RENTER_CANCEL:
+    'This walk-in booking was made at the counter. Ask the merchant to change it.',
+  BOOKING_WALK_IN_NO_REVIEW: 'Only bookings made and paid in the Routrip app can be reviewed.',
   BOOKING_PAYMENT_PENDING: 'This booking has not been paid yet and cannot be accepted',
   PAYMENT_NOT_FOUND: 'Payment not found',
   PAYMENT_NOT_OPEN: 'This payment is no longer open. Start a new payment for the booking.',
