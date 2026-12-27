@@ -107,10 +107,15 @@ export class AuthController {
     return this.authService.refresh(dto.refreshToken);
   }
 
+  // No access token needed: holding the refresh token is enough to revoke it,
+  // and a client whose access token has already expired must still be able
+  // to end its session on the server.
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @ThrottleBySubject('refreshToken', {
+    limit: RATE_LIMITS.REFRESH_PER_TOKEN_LIMIT,
+    ttl: RATE_LIMITS.REFRESH_TTL,
+  })
   @ApiOperation({ summary: 'Logout user and invalidate refresh token' })
   @ApiResponse({ status: 200, description: 'User successfully logged out' })
   async logout(@Body() dto: RefreshTokenDto) {

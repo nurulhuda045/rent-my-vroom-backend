@@ -81,7 +81,12 @@ export class AuthService implements OnModuleInit {
     });
 
     if (dto.role === Role.ADMIN && (!existing || existing.role !== Role.ADMIN)) {
-      throw new ForbiddenException('This number is not authorized for the admin portal.');
+      // Same answer as for a real admin, and no code is sent, so the admin
+      // sign-in page can't be used to find out which numbers are admins.
+      return {
+        message: 'If this number is registered, an OTP has been sent.',
+        phone: dto.phone,
+      };
     }
 
     if (existing && existing.role !== dto.role) {

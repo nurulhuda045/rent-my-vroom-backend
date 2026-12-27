@@ -47,6 +47,9 @@ services:
         sync: false
       - key: R2_PUBLIC_URL
         sync: false
+      # Private bucket for licence photos and selfies (see .env.example)
+      - key: R2_KYC_BUCKET_NAME
+        sync: false
       # Email (Brevo) — optional; without it emails are skipped
       - key: BREVO_API_KEY
         sync: false

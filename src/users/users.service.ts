@@ -11,6 +11,7 @@ import {
   BookingPaymentStatus,
   BookingStatus,
   DeletionRequestStatus,
+  KYCStatus,
   LicenseStatus,
   Role,
 } from '../generated/prisma/client';
@@ -46,7 +47,8 @@ export class UsersService {
       select: RENTER_FIELDS,
     });
 
-    return updatedUser;
+    // The photo may be in the private KYC bucket: hand back a signed link.
+    return this.uploadsService.withSignedLicenseUrl(updatedUser);
   }
 
   async approveLicense(adminId: string, userId: string, dto: ApproveLicenseDto) {
@@ -60,9 +62,15 @@ export class UsersService {
     if (dto.status === LicenseStatus.APPROVED) {
       const kyc = await this.prisma.kYC.findUnique({
         where: { userId },
-        select: { licenseExpiryDate: true },
+        select: { licenseExpiryDate: true, status: true },
       });
-      if (kyc && kyc.licenseExpiryDate <= new Date()) {
+      // A licence is approved only through a reviewed KYC submission; this
+      // older route can't approve a renter who never sent one (bookings
+      // check only licenseStatus).
+      if (!kyc || kyc.status !== KYCStatus.APPROVED) {
+        throw new BadRequestException(ERROR_MESSAGES.LICENSE_APPROVAL_NEEDS_KYC);
+      }
+      if (kyc.licenseExpiryDate <= new Date()) {
         throw new BadRequestException(ERROR_MESSAGES.KYC_LICENCE_EXPIRED);
       }
     }
@@ -95,7 +103,7 @@ export class UsersService {
       throw new NotFoundException(ERROR_MESSAGES.USER_NOT_FOUND);
     }
 
-    return user;
+    return this.uploadsService.withSignedLicenseUrl(user);
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -403,7 +411,7 @@ export class UsersService {
       },
     });
 
-    return users;
+    return Promise.all(users.map((user) => this.uploadsService.withSignedLicenseUrl(user)));
   }
 
   // Private helper methods

@@ -39,7 +39,13 @@ import {
   bookingCharge,
   lateReturnCharge,
   LATE_GRACE_MINUTES,
+  MAX_ADVANCE_DAYS,
+  endOfIstDay,
+  startOfIstDay,
 } from '../pricing/rental-charge';
+
+/** Unpaid requests one renter can hold at once (each blocks a car for the payment window). */
+export const MAX_OPEN_UNPAID_HOLDS = 2;
 
 type TxClient = Prisma.TransactionClient;
 
@@ -222,9 +228,15 @@ export class BookingsService {
     vehicle: { pricePerDay: unknown; pricePerHour?: unknown },
     input: { mode?: BookingMode | null; start: Date; end?: Date | null; hours?: number | null },
   ) {
+    if (input.start.getTime() > Date.now() + MAX_ADVANCE_DAYS * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException(`Pick-up can be at most ${MAX_ADVANCE_DAYS} days from today.`);
+    }
     try {
       return bookingCharge(
-        { pricePerDay: Number(vehicle.pricePerDay), pricePerHour: Number(vehicle.pricePerHour ?? 0) },
+        {
+          pricePerDay: Number(vehicle.pricePerDay),
+          pricePerHour: Number(vehicle.pricePerHour ?? 0),
+        },
         input,
       );
     } catch (error) {
@@ -357,6 +369,22 @@ export class BookingsService {
         throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
       }
 
+      // One renter can't hold the whole fleet with unpaid requests. The renter
+      // lock makes the count and the insert atomic across different cars.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'renter:' + renterId}))`;
+      const openHolds = await tx.booking.count({
+        where: {
+          renterId,
+          source: BookingSource.ONLINE,
+          status: BookingStatus.PENDING,
+          paymentStatus: BookingPaymentStatus.UNPAID,
+          paymentDueAt: { gt: new Date() },
+        },
+      });
+      if (openHolds >= MAX_OPEN_UNPAID_HOLDS) {
+        throw new ConflictException(ERROR_MESSAGES.BOOKING_TOO_MANY_UNPAID);
+      }
+
       return tx.booking.create({
         data: {
           renterId,
@@ -401,18 +429,21 @@ export class BookingsService {
     });
 
     const rates = await this.pricingService.getRates();
-    return bookings.map(presentMerchant).map(presentBooking).map((booking) => ({
-      ...booking,
-      priceBreakup: computePriceBreakup(
-        Number(booking.totalPrice),
-        booking.taxRatePercent !== null && booking.taxRatePercent !== undefined
-          ? {
-              taxRatePercent: Number(booking.taxRatePercent),
-              taxSplit: (booking.taxSplit as any) ?? rates.taxSplit,
-            }
-          : rates,
-      ),
-    }));
+    return bookings
+      .map(presentMerchant)
+      .map(presentBooking)
+      .map((booking) => ({
+        ...booking,
+        priceBreakup: computePriceBreakup(
+          Number(booking.totalPrice),
+          booking.taxRatePercent !== null && booking.taxRatePercent !== undefined
+            ? {
+                taxRatePercent: Number(booking.taxRatePercent),
+                taxSplit: (booking.taxSplit as any) ?? rates.taxSplit,
+              }
+            : rates,
+        ),
+      }));
   }
 
   /**
@@ -447,7 +478,10 @@ export class BookingsService {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_VIEW_UNAUTHORIZED);
     }
 
-    return { ...(await this.withBreakup(presentBooking(presentMerchant(booking)))), unreadMessages };
+    return {
+      ...(await this.withBreakup(presentBooking(presentMerchant(booking)))),
+      unreadMessages,
+    };
   }
 
   async findMerchantBookings(merchantId: string, source?: BookingSource) {
@@ -679,12 +713,19 @@ export class BookingsService {
     unitPrice: unknown;
     vehicle: { pricePerDay: unknown; pricePerHour: unknown };
   }) {
-    const unit = booking.unitPrice !== null && booking.unitPrice !== undefined ? Number(booking.unitPrice) : null;
+    const unit =
+      booking.unitPrice !== null && booking.unitPrice !== undefined
+        ? Number(booking.unitPrice)
+        : null;
     return {
       pricePerDay:
-        booking.bookingMode === BookingMode.DAILY && unit !== null ? unit : Number(booking.vehicle.pricePerDay),
+        booking.bookingMode === BookingMode.DAILY && unit !== null
+          ? unit
+          : Number(booking.vehicle.pricePerDay),
       pricePerHour:
-        booking.bookingMode === BookingMode.HOURLY && unit !== null ? unit : Number(booking.vehicle.pricePerHour ?? 0),
+        booking.bookingMode === BookingMode.HOURLY && unit !== null
+          ? unit
+          : Number(booking.vehicle.pricePerHour ?? 0),
     };
   }
 
@@ -718,7 +759,9 @@ export class BookingsService {
       const open = await tx.bookingExtension.count({
         where: {
           bookingId,
-          status: { in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT] },
+          status: {
+            in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT],
+          },
         },
       });
       if (open > 0) throw new ConflictException(ERROR_MESSAGES.EXTENSION_ALREADY_OPEN);
@@ -763,16 +806,23 @@ export class BookingsService {
     const unit =
       booking.unitPrice !== null && booking.unitPrice !== undefined
         ? Number(booking.unitPrice)
-        : Number(mode === BookingMode.HOURLY ? booking.vehicle.pricePerHour : booking.vehicle.pricePerDay);
+        : Number(
+            mode === BookingMode.HOURLY
+              ? booking.vehicle.pricePerHour
+              : booking.vehicle.pricePerDay,
+          );
     const rates =
-      mode === BookingMode.HOURLY ? { pricePerDay: 0, pricePerHour: unit } : { pricePerDay: unit, pricePerHour: 0 };
+      mode === BookingMode.HOURLY
+        ? { pricePerDay: 0, pricePerHour: unit }
+        : { pricePerDay: unit, pricePerHour: 0 };
     const charge = this.chargeFor(rates, {
       mode,
       start: booking.startDate,
       end: new Date(dto.newEndDate),
       hours: dto.hours,
     });
-    const before = mode === BookingMode.HOURLY ? (booking.chargedHours ?? 0) : (booking.chargedDays ?? 0);
+    const before =
+      mode === BookingMode.HOURLY ? (booking.chargedHours ?? 0) : (booking.chargedDays ?? 0);
     const after = mode === BookingMode.HOURLY ? charge.hours : charge.days;
     if (after <= before || charge.endDate <= booking.endDate) {
       throw new BadRequestException(ERROR_MESSAGES.EXTENSION_NOT_LATER);
@@ -818,7 +868,12 @@ export class BookingsService {
     return presentExtension(updated);
   }
 
-  async declineExtension(bookingId: string, extensionId: string, merchantId: string, reason?: string) {
+  async declineExtension(
+    bookingId: string,
+    extensionId: string,
+    merchantId: string,
+    reason?: string,
+  ) {
     const ext = await this.getExtensionForMerchant(bookingId, extensionId, merchantId);
     const result = await this.prisma.bookingExtension.updateMany({
       where: { id: extensionId, status: BookingExtensionStatus.PENDING_MERCHANT },
@@ -829,10 +884,16 @@ export class BookingsService {
       },
     });
     if (result.count === 0) throw new ConflictException(ERROR_MESSAGES.EXTENSION_NOT_PENDING);
-    return presentExtension(await this.prisma.bookingExtension.findUnique({ where: { id: ext.id } }));
+    return presentExtension(
+      await this.prisma.bookingExtension.findUnique({ where: { id: ext.id } }),
+    );
   }
 
-  private async getExtensionForMerchant(bookingId: string, extensionId: string, merchantId: string) {
+  private async getExtensionForMerchant(
+    bookingId: string,
+    extensionId: string,
+    merchantId: string,
+  ) {
     const ext = await this.prisma.bookingExtension.findUnique({
       where: { id: extensionId },
       include: { booking: true },
@@ -851,7 +912,9 @@ export class BookingsService {
     await this.prisma.bookingExtension.updateMany({
       where: {
         bookingId,
-        status: { in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT] },
+        status: {
+          in: [BookingExtensionStatus.PENDING_MERCHANT, BookingExtensionStatus.AWAITING_PAYMENT],
+        },
       },
       data: { status: BookingExtensionStatus.EXPIRED },
     });
@@ -878,6 +941,11 @@ export class BookingsService {
 
     if (booking.renterId !== renterId) {
       throw new ForbiddenException(ERROR_MESSAGES.BOOKING_CANCEL_UNAUTHORIZED);
+    }
+
+    // Walk-ins are the merchant's own records; only the merchant cancels them.
+    if (booking.source !== BookingSource.ONLINE) {
+      throw new ForbiddenException(ERROR_MESSAGES.BOOKING_WALK_IN_RENTER_CANCEL);
     }
 
     if (booking.status !== BookingStatus.PENDING && booking.status !== BookingStatus.ACCEPTED) {
@@ -1066,19 +1134,32 @@ export class BookingsService {
     });
     const endDate = charge.endDate;
 
-    // For ACCEPTED offline bookings, reject past start dates (allow today).
-    // Back-dated creations (createAsCompleted=true) may have past dates.
+    // For ACCEPTED offline bookings, reject past start dates (allow today, in
+    // India time). Back-dated creations (createAsCompleted=true) must already
+    // have ended: a "completed" trip in the future would skip the overlap
+    // check and count in earnings early.
     if (!createAsCompleted) {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      if (startDate < todayStart) {
+      if (startDate < startOfIstDay(new Date())) {
         throw new BadRequestException(ERROR_MESSAGES.BOOKING_PAST_DATE);
+      }
+    } else {
+      // A trip recorded as already completed must have ended: an hourly one
+      // by now, a day one on or before today (its due time is 11:59 PM, so a
+      // same-day walk-in returned this afternoon still counts).
+      const now = new Date();
+      const latestEnd =
+        charge.mode === 'HOURLY' ? new Date(now.getTime() + 60 * 1000) : endOfIstDay(now);
+      if (startDate > now || endDate > latestEnd) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_COMPLETED_IN_FUTURE);
       }
     }
 
     // Computed price; the merchant may override it for walk-in discounts.
     const computedPrice = charge.total;
     const totalPrice = dto.totalPrice !== undefined ? dto.totalPrice : computedPrice;
+    if (dto.amountCollected !== undefined && dto.amountCollected > totalPrice) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_COLLECTED_OVER_TOTAL);
+    }
     // Walk-ins are found and paid off-platform, so no platform fee is taken.
     const pricing = await this.pricingService.snapshot(totalPrice, { chargeCommission: false });
 
@@ -1156,7 +1237,10 @@ export class BookingsService {
   }
 
   async updateOfflinePayment(bookingId: string, merchantId: string, dto: UpdateOfflinePaymentDto) {
-    await this.getOfflineBookingForMerchant(bookingId, merchantId);
+    const booking = await this.getOfflineBookingForMerchant(bookingId, merchantId);
+    if (dto.amountCollected > Number(booking.totalPrice)) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_COLLECTED_OVER_TOTAL);
+    }
 
     return this.prisma.booking.update({
       where: { id: bookingId },

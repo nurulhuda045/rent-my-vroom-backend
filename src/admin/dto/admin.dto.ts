@@ -11,6 +11,8 @@ import {
   Min,
   IsNotEmpty,
   MaxLength,
+  Matches,
+  IsISO8601,
 } from 'class-validator';
 import {
   BookingSource,
@@ -27,6 +29,7 @@ export class AdminListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100000)
   page?: number = 1;
 
   @IsOptional()
@@ -42,6 +45,7 @@ export class AdminListQueryDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^[A-Za-z]{1,40}$/, { message: 'sortBy must be a field name' })
   sortBy?: string;
 
   @IsOptional()
@@ -85,11 +89,11 @@ export class AdminBookingsQueryDto extends AdminListQueryDto {
   vehicleId?: string;
 
   @IsOptional()
-  @IsString()
+  @IsISO8601()
   dateFrom?: string;
 
   @IsOptional()
-  @IsString()
+  @IsISO8601()
   dateTo?: string;
 }
 
@@ -153,6 +157,8 @@ export class AdminDeletionDecisionDto {
 
 export class AdminKycDecisionDto {
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
   reason: string;
 }
 
@@ -164,4 +170,3 @@ export class AdminDashboardActivityQueryDto {
   @Max(50)
   limit?: number = 12;
 }
-

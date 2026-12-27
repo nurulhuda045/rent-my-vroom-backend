@@ -13,6 +13,10 @@ const IST_OFFSET_MS = (5 * 60 + 30) * MINUTE_MS;
 
 export const MIN_BOOKING_HOURS = 1;
 export const MAX_BOOKING_HOURS = 23;
+/** Longest day booking, extensions included. Longer rentals overflow the money columns. */
+export const MAX_BOOKING_DAYS = 90;
+/** How far ahead a pick-up can be booked. */
+export const MAX_ADVANCE_DAYS = 365;
 /** No late charge for this long after the return due time. */
 export const LATE_GRACE_MINUTES = 30;
 
@@ -48,6 +52,11 @@ function istDay(date: Date): number {
   return shifted - (((shifted % DAY_MS) + DAY_MS) % DAY_MS);
 }
 
+/** Midnight India time at the start of the calendar day (India time) of `date`. */
+export function startOfIstDay(date: Date): Date {
+  return new Date(istDay(date) - IST_OFFSET_MS);
+}
+
 /** 11:59 PM India time on the calendar day (India time) of `date`. */
 export function endOfIstDay(date: Date): Date {
   return new Date(istDay(date) + DAY_MS - MINUTE_MS - IST_OFFSET_MS);
@@ -64,6 +73,9 @@ export function dailyCharge(rates: RentalRates, start: Date, returnDay: Date): R
   const days = istCalendarDays(start, returnDay);
   if (days < 1) {
     throw new RentalChargeError('The return date must be on or after the pick-up date.');
+  }
+  if (days > MAX_BOOKING_DAYS) {
+    throw new RentalChargeError(`A booking can be at most ${MAX_BOOKING_DAYS} days.`);
   }
   return {
     mode: 'DAILY',
@@ -131,8 +143,15 @@ export interface LateReturn {
  * past whole days never cost more than a day. With no hourly price, each
  * started day costs the day price.
  */
-export function lateReturnCharge(rates: RentalRates, returnDue: Date, returnedAt: Date): LateReturn {
-  const lateMinutes = Math.max(0, Math.floor((returnedAt.getTime() - returnDue.getTime()) / MINUTE_MS));
+export function lateReturnCharge(
+  rates: RentalRates,
+  returnDue: Date,
+  returnedAt: Date,
+): LateReturn {
+  const lateMinutes = Math.max(
+    0,
+    Math.floor((returnedAt.getTime() - returnDue.getTime()) / MINUTE_MS),
+  );
   if (lateMinutes <= LATE_GRACE_MINUTES) return { lateMinutes, lateCharge: 0 };
 
   const pricePerDay = Number(rates.pricePerDay) || 0;

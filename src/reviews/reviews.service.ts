@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReviewDto } from './dto/reviews.dto';
-import { BookingStatus } from '../generated/prisma/client';
+import { BookingSource, BookingStatus } from '../generated/prisma/client';
+import { ERROR_MESSAGES } from '../common';
 
 @Injectable()
 export class ReviewsService {
@@ -26,6 +27,12 @@ export class ReviewsService {
     // Verify reviewer is the renter
     if (booking.renterId !== reviewerId) {
       throw new ForbiddenException('Only the renter can review this booking');
+    }
+
+    // Only trips booked and paid in the app: a walk-in is typed in by the
+    // merchant against any phone number, so it can't vouch for a real trip.
+    if (booking.source !== BookingSource.ONLINE || booking.paidAt === null) {
+      throw new BadRequestException(ERROR_MESSAGES.BOOKING_WALK_IN_NO_REVIEW);
     }
 
     // Verify booking is completed

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomBytes } from 'crypto';
 import {
@@ -10,10 +10,15 @@ import {
   GetPresignedUrlDto,
 } from './dto/uploads.dto';
 
+/** How long an admin's link to a licence photo or selfie works. */
+export const KYC_LINK_SECONDS = 15 * 60;
+
 @Injectable()
 export class UploadsService {
   private s3Client: S3Client;
   private bucketName: string;
+  /** Bucket for licence photos and selfies; private when R2_KYC_BUCKET_NAME is set. */
+  private kycBucketName: string;
   private publicUrl: string;
 
   constructor(private config: ConfigService) {
@@ -35,6 +40,7 @@ export class UploadsService {
 
     this.bucketName = this.config.get<string>('R2_BUCKET_NAME') || '';
     this.publicUrl = this.config.get<string>('R2_PUBLIC_URL') || '';
+    this.kycBucketName = this.config.get<string>('R2_KYC_BUCKET_NAME')?.trim() || this.bucketName;
 
     if (!this.bucketName || !this.publicUrl) {
       throw new InternalServerErrorException('R2 configuration is incomplete');
@@ -56,7 +62,7 @@ export class UploadsService {
     const key = `${dto.fileType}/${userId}/${timestamp}-${randomString}.${fileExtension}`;
 
     const command = new PutObjectCommand({
-      Bucket: this.bucketName,
+      Bucket: this.bucketFor(dto.fileType),
       Key: key,
       ContentType: dto.contentType,
     });
@@ -72,6 +78,51 @@ export class UploadsService {
       publicUrl,
       key,
     };
+  }
+
+  /** Identity documents go to the KYC bucket; vehicle photos stay public. */
+  private bucketFor(fileType: FileType | string): string {
+    return fileType === FileType.LICENSE || fileType === FileType.HOLDER_PHOTO
+      ? this.kycBucketName
+      : this.bucketName;
+  }
+
+  /**
+   * A short-lived link to a licence photo or selfie, from the URL stored on
+   * the KYC record. Works whether the KYC bucket is private or not, so admins
+   * never need the permanent public address. Returns null for anything that
+   * isn't a KYC upload.
+   */
+  async signedKycUrl(storedUrl: string | null | undefined): Promise<string | null> {
+    if (!storedUrl) return null;
+    const match = /(?:^|\/)((?:license|holder-photo)\/[0-9a-f-]{36}\/[A-Za-z0-9.-]+)$/.exec(
+      storedUrl.split('?')[0],
+    );
+    if (!match) return null;
+    const command = new GetObjectCommand({ Bucket: this.kycBucketName, Key: match[1] });
+    return getSignedUrl(this.s3Client, command, { expiresIn: KYC_LINK_SECONDS });
+  }
+
+  /** Swap a KYC record's stored image URLs for short-lived signed links. */
+  async withSignedKycImages<
+    T extends { licenseImageUrl?: string | null; holderPhotoUrl?: string | null },
+  >(kyc: T): Promise<T> {
+    if (!kyc) return kyc;
+    const [licenseImageUrl, holderPhotoUrl] = await Promise.all([
+      this.signedKycUrl(kyc.licenseImageUrl),
+      this.signedKycUrl(kyc.holderPhotoUrl),
+    ]);
+    return {
+      ...kyc,
+      ...('licenseImageUrl' in kyc ? { licenseImageUrl } : {}),
+      ...('holderPhotoUrl' in kyc ? { holderPhotoUrl } : {}),
+    };
+  }
+
+  /** Swap a user's legacy licence photo URL (User.licenseUrl) for a signed link. */
+  async withSignedLicenseUrl<T extends { licenseUrl?: string | null }>(user: T): Promise<T> {
+    if (!user || !('licenseUrl' in user)) return user;
+    return { ...user, licenseUrl: await this.signedKycUrl(user.licenseUrl) };
   }
 
   buildPublicUrl(key: string): string {
