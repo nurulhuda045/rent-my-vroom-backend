@@ -119,6 +119,12 @@ export class UploadsService {
     };
   }
 
+  /** Swap a user's legacy licence photo URL (User.licenseUrl) for a signed link. */
+  async withSignedLicenseUrl<T extends { licenseUrl?: string | null }>(user: T): Promise<T> {
+    if (!user || !('licenseUrl' in user)) return user;
+    return { ...user, licenseUrl: await this.signedKycUrl(user.licenseUrl) };
+  }
+
   buildPublicUrl(key: string): string {
     const normalizedKey = this.normalizeKey(key);
     return `${this.publicUrl}/${normalizedKey}`;

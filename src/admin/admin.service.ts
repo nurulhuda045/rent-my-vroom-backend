@@ -378,7 +378,7 @@ export class AdminService {
       },
     });
     if (user?.kyc) user.kyc = await this.uploads.withSignedKycImages(user.kyc);
-    return user;
+    return user ? this.uploads.withSignedLicenseUrl(user) : user;
   }
 
   async getLicenses(query: AdminLicensesQueryDto) {
@@ -412,7 +412,10 @@ export class AdminService {
       },
     });
 
-    return this.paginatedResponse(items, total, query);
+    const signed = await Promise.all(
+      (items as any[]).map((user) => this.uploads.withSignedLicenseUrl(user)),
+    );
+    return this.paginatedResponse(signed, total, query);
   }
 
   async decideLicense(adminId: string, userId: string, dto: AdminLicenseDecisionDto) {

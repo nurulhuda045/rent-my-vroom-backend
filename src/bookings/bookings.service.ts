@@ -40,6 +40,7 @@ import {
   lateReturnCharge,
   LATE_GRACE_MINUTES,
   MAX_ADVANCE_DAYS,
+  endOfIstDay,
   startOfIstDay,
 } from '../pricing/rental-charge';
 
@@ -368,7 +369,9 @@ export class BookingsService {
         throw new BadRequestException(ERROR_MESSAGES.BOOKING_OVERLAP);
       }
 
-      // One renter can't hold the whole fleet with unpaid requests.
+      // One renter can't hold the whole fleet with unpaid requests. The renter
+      // lock makes the count and the insert atomic across different cars.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'renter:' + renterId}))`;
       const openHolds = await tx.booking.count({
         where: {
           renterId,
@@ -1139,8 +1142,16 @@ export class BookingsService {
       if (startDate < startOfIstDay(new Date())) {
         throw new BadRequestException(ERROR_MESSAGES.BOOKING_PAST_DATE);
       }
-    } else if (startDate.getTime() > Date.now()) {
-      throw new BadRequestException(ERROR_MESSAGES.BOOKING_COMPLETED_IN_FUTURE);
+    } else {
+      // A trip recorded as already completed must have ended: an hourly one
+      // by now, a day one on or before today (its due time is 11:59 PM, so a
+      // same-day walk-in returned this afternoon still counts).
+      const now = new Date();
+      const latestEnd =
+        charge.mode === 'HOURLY' ? new Date(now.getTime() + 60 * 1000) : endOfIstDay(now);
+      if (startDate > now || endDate > latestEnd) {
+        throw new BadRequestException(ERROR_MESSAGES.BOOKING_COMPLETED_IN_FUTURE);
+      }
     }
 
     // Computed price; the merchant may override it for walk-in discounts.

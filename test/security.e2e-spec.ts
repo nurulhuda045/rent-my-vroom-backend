@@ -199,6 +199,29 @@ describeE2E('Security review fixes (e2e)', () => {
       expect(third.body.message).toMatch(/unpaid booking requests/);
     });
 
+    it('keeps the unpaid-hold limit when requests for different cars arrive at once', async () => {
+      const holder = await newRenter();
+      const cars = await Promise.all([addCar(), addCar(), addCar(), addCar()]);
+      await http
+        .post('/bookings')
+        .set(auth(holder.token))
+        .send({ vehicleId: cars[0], startDate: at(5), endDate: at(6) })
+        .expect(201);
+      const results = await Promise.all(
+        cars.slice(1).map((car) =>
+          http
+            .post('/bookings')
+            .set(auth(holder.token))
+            .send({ vehicleId: car, startDate: at(5), endDate: at(6) }),
+        ),
+      );
+      expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+      const holds = await prisma.booking.count({
+        where: { renterId: holder.id, paymentStatus: 'UNPAID', status: 'PENDING' },
+      });
+      expect(holds).toBe(2);
+    });
+
     it('refuses very long or far-off bookings with a 400 instead of a 500', async () => {
       const car = await addCar();
       await http
@@ -277,6 +300,22 @@ describeE2E('Security review fixes (e2e)', () => {
       await http.patch(`/bookings/${walkIn.body.id}/cancel`).set(auth(renterToken)).expect(403);
       const row = await prisma.booking.findUnique({ where: { id: walkIn.body.id } });
       expect(row.status).toBe('ACCEPTED');
+    });
+
+    it('refuses a "completed" walk-in that started but is not due back until a later day', async () => {
+      const car = await addCar();
+      await http
+        .post('/bookings/offline')
+        .set(auth(merchantToken))
+        .send({
+          vehicleId: car,
+          startDate: at(-1),
+          endDate: at(3),
+          offlineCustomerName: 'Walk-in',
+          offlineCustomerPhone: '+919811111111',
+          createAsCompleted: true,
+        })
+        .expect(400);
     });
 
     it('refuses a "completed" walk-in that starts in the future, and amounts over the total', async () => {
@@ -415,6 +454,27 @@ describeE2E('Security review fixes (e2e)', () => {
       expect(item.holderPhotoUrl).toContain('X-Amz-Signature=');
       const detail = await http.get(`/admin/kyc/${item.id}`).set(auth(adminToken)).expect(200);
       expect(detail.body.licenseImageUrl).toContain('X-Amz-Signature=');
+    });
+
+    it('gives signed links for licence photos sent through the older upload route', async () => {
+      const r = await newRenter(false);
+      const lic = (
+        await http
+          .post('/uploads/presign')
+          .set(auth(r.token))
+          .send({ fileType: 'license', contentType: 'image/jpeg', fileName: 'a.jpg' })
+          .expect(201)
+      ).body;
+      const uploaded = await http
+        .post('/users/upload-license')
+        .set(auth(r.token))
+        .send({ licenseKey: lic.key })
+        .expect(201);
+      expect(uploaded.body.licenseUrl).toContain('kyc-private');
+      expect(uploaded.body.licenseUrl).toContain('X-Amz-Signature=');
+      const list = await http.get('/admin/licenses').set(auth(adminToken)).expect(200);
+      const row = list.body.items.find((u: any) => u.id === r.id);
+      expect(row.licenseUrl).toContain('X-Amz-Signature=');
     });
 
     it('neutralises spreadsheet formulas in CSV exports', async () => {

@@ -47,7 +47,8 @@ export class UsersService {
       select: RENTER_FIELDS,
     });
 
-    return updatedUser;
+    // The photo may be in the private KYC bucket: hand back a signed link.
+    return this.uploadsService.withSignedLicenseUrl(updatedUser);
   }
 
   async approveLicense(adminId: string, userId: string, dto: ApproveLicenseDto) {
@@ -102,7 +103,7 @@ export class UsersService {
       throw new NotFoundException(ERROR_MESSAGES.USER_NOT_FOUND);
     }
 
-    return user;
+    return this.uploadsService.withSignedLicenseUrl(user);
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -410,7 +411,7 @@ export class UsersService {
       },
     });
 
-    return users;
+    return Promise.all(users.map((user) => this.uploadsService.withSignedLicenseUrl(user)));
   }
 
   // Private helper methods

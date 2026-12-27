@@ -110,7 +110,7 @@ export const ERROR_MESSAGES = {
     'You have bookings that are pending, accepted or waiting for a refund. Reject, complete or cancel them before deleting your account.',
   ACCOUNT_DELETE_ACTIVE_BOOKINGS:
     'You have a pending or upcoming booking. Cancel it or wait until it is completed before deleting your account.',
-  BOOKING_COMPLETED_IN_FUTURE: "A walk-in recorded as already completed can't start in the future.",
+  BOOKING_COMPLETED_IN_FUTURE: "A walk-in recorded as already completed must have ended: pick a return on or before today.",
   BOOKING_COLLECTED_OVER_TOTAL: "The amount collected can't be more than the booking total.",
   BOOKING_TOO_MANY_UNPAID:
     'You already have unpaid booking requests. Pay for one or cancel it before booking another vehicle.',
